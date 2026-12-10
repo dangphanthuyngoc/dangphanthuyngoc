@@ -138,7 +138,7 @@
               <span id="preCamStatus" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Chưa bật camera</span>
             </div>
             <div class="relative rounded-xl overflow-hidden bg-slate-900 aspect-video max-h-48 mx-auto flex items-center justify-center">
-              <video id="preCheckVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+              <video id="preCheckVideo" autoplay playsinline muted class="w-full h-full object-cover -scale-x-100"></video>
               <div id="preCheckPlaceholder" class="text-xs text-slate-400 px-4 text-center">Nhấn "Bật Camera kiểm tra" trước khi vào thi</div>
             </div>
             <button type="button" id="btnEnablePreCam" onclick="enableProctorCamera(true)" class="mt-3 w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
@@ -211,7 +211,7 @@
             <span id="liveProctorBadge" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">An toàn</span>
           </div>
           <div class="relative rounded-xl overflow-hidden bg-slate-950 aspect-video border border-slate-800">
-            <video id="examCameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            <video id="examCameraVideo" autoplay playsinline muted class="w-full h-full object-cover -scale-x-100"></video>
             <canvas id="proctorOverlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
             <canvas id="proctorAnalysisCanvas" class="hidden"></canvas>
             <div class="absolute bottom-1.5 left-1.5 right-1.5 bg-slate-950/85 text-[10px] text-slate-100 px-2 py-1 rounded truncate" id="proctorLiveStatusText">Đang khởi tạo AI...</div>
@@ -309,7 +309,8 @@
           </select>
         </div>
         <div class="flex gap-2">
-<button type="button" onclick="syncReportsFromGoogleSheets()" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">Đồng bộ Sheet</button>
+<button type="button" onclick="syncReportsFromGoogleSheets(true)" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">Đồng bộ Sheet</button>
+          <a id="btnOpenGoogleSheetLink" href="https://docs.google.com/spreadsheets/d/1zatDLLSyIjo08dzb5edlRU9okgwuk74dkvtax8EDdas/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer" onclick="openGoogleSheetLink(event)" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold inline-flex items-center">Mở Link Sheet ↗</a>
           <button type="button" onclick="exportReportsCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Xuất CSV</button>
           <button type="button" onclick="exportReportsJson()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Tải JSON</button>
         </div>
@@ -319,14 +320,20 @@
 
     <section id="adminPanelBuilder" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-        <h3 class="text-sm font-extrabold text-slate-900">Lịch Mở / Đóng Bài Thi & Đổi Mật Khẩu Admin</h3>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Lịch Mở / Đóng Bài Thi Theo Từng Minitest & Đổi Mật Khẩu Admin</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Thiết lập khung giờ riêng cho từng Minitest (để trống nếu muốn dùng lịch chung bên dưới hoặc mở tự do).</p>
+        </div>
+
+        <div id="perMinitestScheduleList" class="space-y-2.5"></div>
+
+        <div class="pt-2 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Mở từ (tùy chọn)</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mở từ chung (dự phòng nếu bài chưa đặt riêng)</label>
             <input id="cfgOpenAt" type="datetime-local" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Đóng lúc (tùy chọn)</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Đóng lúc chung (dự phòng nếu bài chưa đặt riêng)</label>
             <input id="cfgCloseAt" type="datetime-local" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
           </div>
           <div>
@@ -334,7 +341,7 @@
             <input id="cfgNewPass" type="text" placeholder="VD: TOEIC2026@DAU" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
           </div>
         </div>
-        <button type="button" onclick="saveExamConfig()" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold">Lưu cấu hình lịch & mật khẩu</button>
+        <button type="button" onclick="saveExamConfig()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Lưu cấu hình lịch & mật khẩu</button>
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
@@ -384,7 +391,14 @@
       adminUser: "admin",
       adminPass: "TOEIC2026@DAU",
       openAt: "",
-      closeAt: ""
+      closeAt: "",
+      schedules: {
+        MT1: { openAt: "", closeAt: "" },
+        MT2: { openAt: "", closeAt: "" },
+        MT3: { openAt: "", closeAt: "" },
+        MT4: { openAt: "", closeAt: "" },
+        MT5: { openAt: "", closeAt: "" }
+      }
     };
 
     function cloneData(obj) {
@@ -409,13 +423,14 @@
           id: `${mtId}_R${i + 1}`,
           part: i < 6 ? "Part 5: Incomplete Sentences" : "Part 6: Text Completion",
           prompt: `${title} - Reading Question ${i + 1}: All employees must submit their weekly reports _____ Friday afternoon.`,
+          imageDataUrl: "",
           options: ["A. by", "B. at", "C. to", "D. with"],
           correct: i % 4
         })),
         writing: [
-          { id: `${mtId}_W1`, prompt: "Write one sentence describing the picture or office task using the keywords: (submit / report).", keywords: ["submit", "report"] },
-          { id: `${mtId}_W2`, prompt: "Write one sentence about scheduling a meeting using the keywords: (schedule / meeting).", keywords: ["schedule", "meeting"] },
-          { id: `${mtId}_W3`, prompt: "Write one sentence about customer service using the keywords: (customer / assistance).", keywords: ["customer", "assistance"] }
+          { id: `${mtId}_W1`, prompt: "Write one sentence describing the picture or office task using the keywords: (submit / report).", imageDataUrl: "", keywords: ["submit", "report"] },
+          { id: `${mtId}_W2`, prompt: "Write one sentence about scheduling a meeting using the keywords: (schedule / meeting).", imageDataUrl: "", keywords: ["schedule", "meeting"] },
+          { id: `${mtId}_W3`, prompt: "Write one sentence about customer service using the keywords: (customer / assistance).", imageDataUrl: "", keywords: ["customer", "assistance"] }
         ]
       };
     }
@@ -434,7 +449,11 @@
         if (!raw) return cloneData(fallback);
         const parsed = JSON.parse(raw);
         if (Array.isArray(fallback)) return Array.isArray(parsed) ? parsed : cloneData(fallback);
-        return { ...cloneData(fallback), ...parsed };
+        const merged = { ...cloneData(fallback), ...parsed };
+        if (fallback && fallback.schedules) {
+          merged.schedules = { ...cloneData(fallback.schedules), ...(parsed.schedules || {}) };
+        }
+        return merged;
       } catch {
         return cloneData(fallback);
       }
@@ -443,23 +462,52 @@
     function saveJson(key, val) {
       try {
         localStorage.setItem(key, JSON.stringify(val));
+        return true;
       } catch (err) {
-        showToast("Cảnh báo lưu trữ", "Trình duyệt đầy bộ nhớ lưu trữ cục bộ: " + err.message);
+        showToast("Cảnh báo lưu trữ", "Trình duyệt đầy bộ nhớ lưu trữ cục bộ (thường do file ảnh/audio quá lớn): " + err.message);
+        return false;
       }
     }
 function sendReportToGoogleSheets(record) {
-      if (!GOOGLE_SHEET_WEBHOOK_URL || GOOGLE_SHEET_WEBHOOK_URL.includes("DÁN_LINK_WEB_APP_EXEC_CỦA_BẠN_VÀO_ĐÂY")) return;
-      fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+      const whUrl = getSheetWebhookUrl();
+      if (!whUrl || whUrl.includes("DÁN_LINK_WEB_APP_EXEC_CỦA_BẠN_VÀO_ĐÂY")) return;
+      fetch(whUrl, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(record)
       }).catch(() => {});
     }
-  async function syncReportsFromGoogleSheets() {
-      if (!GOOGLE_SHEET_WEBHOOK_URL || GOOGLE_SHEET_WEBHOOK_URL.includes("DÁN_LINK_WEB_APP_EXEC_CỦA_BẠN_VÀO_ĐÂY")) return;
+  function getSheetWebhookUrl() {
+      const customUrl = (config && typeof config.sheetWebhookUrl === "string") ? config.sheetWebhookUrl.trim() : "";
+      return customUrl || GOOGLE_SHEET_WEBHOOK_URL || "";
+    }
+
+  const GOOGLE_SHEET_VIEW_URL = "https://docs.google.com/spreadsheets/d/1zatDLLSyIjo08dzb5edlRU9okgwuk74dkvtax8EDdas/edit?gid=0#gid=0";
+
+  function getGoogleSheetViewUrl() {
+      const customView = (config && typeof config.sheetViewUrl === "string") ? config.sheetViewUrl.trim() : "";
+      if (customView) return customView;
+      return GOOGLE_SHEET_VIEW_URL;
+    }
+
+  function openGoogleSheetLink(e) {
+      if (e) e.preventDefault();
+      const targetUrl = getGoogleSheetViewUrl();
+      const win = window.open(targetUrl, "_blank", "noopener,noreferrer");
+      if (!win) {
+        showToast("Mở liên kết Google Sheet", "Trình duyệt chặn popup. Link: " + targetUrl, false);
+      }
+    }
+
+  async function syncReportsFromGoogleSheets(showFeedback = false) {
+      const url = getSheetWebhookUrl();
+      if (!url || url.includes("DÁN_LINK_WEB_APP_EXEC_CỦA_BẠN_VÀO_ĐÂY")) {
+        if (showFeedback) showToast("Chưa cấu hình Sheet", "Chưa có đường link Google Apps Script Web App hợp lệ.", true);
+        return;
+      }
       try {
-        const res = await fetch(GOOGLE_SHEET_WEBHOOK_URL);
+        const res = await fetch(url);
         const data = await res.json();
         if (data && data.status === "ok" && Array.isArray(data.reports)) {
           const localMap = new Map(reports.map(r => [r.id, r]));
@@ -472,9 +520,13 @@ function sendReportToGoogleSheets(record) {
           reports = merged;
           saveJson(STORAGE_REPORTS_KEY, reports);
           if (typeof renderAdminReports === "function") renderAdminReports();
+          if (showFeedback) showToast("Đồng bộ thành công", `Đã đồng bộ ${data.reports.length} bản ghi từ Google Sheets.`, false);
+        } else if (showFeedback) {
+          showToast("Đồng bộ hoàn tất", "Đã kết nối tới endpoint nhưng chưa nhận được danh sách báo cáo mới.", false);
         }
       } catch (err) {
         console.warn("Không đồng bộ được từ Google Sheets:", err);
+        if (showFeedback) showToast("Lỗi đồng bộ Sheet", "Không thể tải dữ liệu từ Google Sheets (" + (err.message || "lỗi mạng") + ").", true);
       }
     }
     let config = loadJson(STORAGE_CONFIG_KEY, DEFAULT_CONFIG);
@@ -530,18 +582,49 @@ function sendReportToGoogleSheets(record) {
         navStudent.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700";
         document.getElementById("adminPassInput")?.focus();
       } else if (viewName === "admin-dash") {
-        document.getElementById("viewAdminDashboard").classList.remove("hidden");
-        renderAdminReports();
-        renderAdminBuilder();
+        const dashEl = document.getElementById("viewAdminDashboard");
+        if (dashEl) dashEl.classList.remove("hidden");
+        navAdmin.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700";
+        navStudent.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700";
+        try { renderAdminReports(); } catch (e) { console.error("renderAdminReports error:", e); }
+        try { renderAdminBuilder(); } catch (e) { console.error("renderAdminBuilder error:", e); }
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function isScheduleOpen() {
+    function getEffectiveSchedule(mtId) {
+      const mtSched = (config.schedules && mtId && config.schedules[mtId]) ? config.schedules[mtId] : null;
+      const hasCustomOpen = !!(mtSched && mtSched.openAt);
+      const hasCustomClose = !!(mtSched && mtSched.closeAt);
+      return {
+        openAt: hasCustomOpen ? mtSched.openAt : (config.openAt || ""),
+        closeAt: hasCustomClose ? mtSched.closeAt : (config.closeAt || ""),
+        isCustom: hasCustomOpen || hasCustomClose
+      };
+    }
+
+    function formatDateTimeVi(dtStr) {
+      if (!dtStr) return "";
+      const d = new Date(dtStr);
+      if (Number.isNaN(d.getTime())) return dtStr;
+      return d.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+
+    function isScheduleOpen(mtId) {
       const now = Date.now();
-      if (config.openAt && now < new Date(config.openAt).getTime()) return { ok: false, reason: "Chưa đến giờ mở bài thi." };
-      if (config.closeAt && now > new Date(config.closeAt).getTime()) return { ok: false, reason: "Đã hết thời gian mở bài thi." };
-      return { ok: true, reason: "Đang mở." };
+      const sched = getEffectiveSchedule(mtId);
+      if (sched.openAt && now < new Date(sched.openAt).getTime()) {
+        return { ok: false, reason: `Chưa đến giờ mở bài (${formatDateTimeVi(sched.openAt)}).` };
+      }
+      if (sched.closeAt && now > new Date(sched.closeAt).getTime()) {
+        return { ok: false, reason: `Đã hết thời gian làm bài (đóng lúc ${formatDateTimeVi(sched.closeAt)}).` };
+      }
+      return {
+        ok: true,
+        reason: sched.openAt || sched.closeAt
+          ? `Đang mở (${sched.openAt ? "từ " + formatDateTimeVi(sched.openAt) : "mở ngay"}${sched.closeAt ? " · đến " + formatDateTimeVi(sched.closeAt) : ""}) · Thời gian làm bài 20 phút.`
+          : "Đang mở tự do · Thời gian làm bài cố định 20 phút."
+      };
     }
 
     function hasCompletedMinitest(stuId, mtId) {
@@ -569,14 +652,15 @@ function sendReportToGoogleSheets(record) {
     }
 
     function onStudentMinitestSelectChange() {
-      const sched = isScheduleOpen();
+      const mtId = document.getElementById("stuMinitestSelect").value;
+      const sched = isScheduleOpen(mtId);
       const box = document.getElementById("minitestScheduleStatusBox");
       if (!sched.ok) {
         box.className = "mt-2 p-2.5 rounded-xl bg-red-50 border border-red-200 text-[11px] text-red-800 font-semibold";
         box.textContent = sched.reason;
       } else {
         box.className = "mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 font-medium";
-        box.textContent = "Đang mở · Thời gian làm bài cố định 20 phút.";
+        box.textContent = sched.reason;
       }
       checkStudentIdLockPreview();
     }
@@ -680,12 +764,12 @@ function sendReportToGoogleSheets(record) {
 
     async function startStudentExam(e) {
       e.preventDefault();
-      const sched = isScheduleOpen();
-      if (!sched.ok) return showToast("Chưa thể vào thi", sched.reason);
       const studentName = document.getElementById("stuName").value.trim();
       const studentId = document.getElementById("stuId").value.trim();
       const studentClass = document.getElementById("stuClass").value.trim();
       const minitestId = document.getElementById("stuMinitestSelect").value;
+      const sched = isScheduleOpen(minitestId);
+      if (!sched.ok) return showToast("Chưa thể vào thi", sched.reason);
       if (hasCompletedMinitest(studentId, minitestId)) { checkStudentIdLockPreview(); return; }
       const camOk = await enableProctorCamera(false);
       if (!camOk) return;
@@ -744,6 +828,8 @@ function sendReportToGoogleSheets(record) {
       if (examState.section === "LISTENING") {
         examState.bankData.listening.forEach((q, idx) => {
           const played = !!examState.playedAudioIds[q.id];
+          const hasAudioFile = !!(q.audioDataUrl && q.audioDataUrl.trim());
+          const hasImageFile = !!(q.imageDataUrl && q.imageDataUrl.trim());
           const card = document.createElement("div");
           card.id = `qCard_${idx}`;
           card.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3";
@@ -753,9 +839,10 @@ function sendReportToGoogleSheets(record) {
               <span class="text-[11px] font-semibold ${played ? "text-slate-400" : "text-emerald-700"}">${played ? "Đã phát (1/1 lần)" : "Chưa phát"}</span>
             </div>
             <p class="text-sm font-semibold text-slate-900">${escapeHtml(q.prompt)}</p>
+            ${hasImageFile ? `<div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 max-w-md"><img src="${escapeAttr(q.imageDataUrl)}" alt="Hình minh họa câu ${idx + 1}" class="w-full max-h-64 object-contain mx-auto" /></div>` : ""}
             <button type="button" ${played ? "disabled" : ""} onclick="playListeningOnce(${idx})"
               class="px-4 py-2 rounded-xl text-xs font-bold ${played ? "bg-slate-200 text-slate-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 text-white"}">
-              ${played ? "Đã hết lượt nghe" : "Phát Audio (Chỉ 1 lần)"}
+              ${played ? "Đã hết lượt nghe" : (hasAudioFile ? "Phát File Audio (Chỉ 1 lần)" : "Phát Audio (Chỉ 1 lần)")}
             </button>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               ${q.options.map((opt, oIdx) => {
@@ -776,12 +863,14 @@ function sendReportToGoogleSheets(record) {
         bottomActions.innerHTML = `<button type="button" onclick="switchExamSection('READING')" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Next → Reading</button>`;
       } else if (examState.section === "READING") {
         examState.bankData.reading.forEach((q, idx) => {
+          const hasImageFile = !!(q.imageDataUrl && q.imageDataUrl.trim());
           const card = document.createElement("div");
           card.id = `qCard_${idx}`;
           card.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3";
           card.innerHTML = `
             <span class="text-xs font-extrabold text-blue-700">Câu ${idx + 1} · ${escapeHtml(q.part)}</span>
             <p class="text-sm font-semibold text-slate-900 whitespace-pre-line">${escapeHtml(q.prompt)}</p>
+            ${hasImageFile ? `<div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 max-w-md"><img src="${escapeAttr(q.imageDataUrl)}" alt="Hình minh họa Reading ${idx + 1}" class="w-full max-h-64 object-contain mx-auto" /></div>` : ""}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               ${q.options.map((opt, oIdx) => {
                 const checked = examState.mcAnswers[q.id] === oIdx;
@@ -802,12 +891,14 @@ function sendReportToGoogleSheets(record) {
       } else {
         examState.bankData.writing.forEach((w, idx) => {
           const val = examState.wrAnswers[idx] || "";
+          const hasImageFile = !!(w.imageDataUrl && w.imageDataUrl.trim());
           const card = document.createElement("div");
           card.id = `qCard_${idx}`;
           card.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3";
           card.innerHTML = `
             <span class="text-xs font-extrabold text-blue-700">Writing Task ${idx + 1} (1.0 điểm)</span>
             <p class="text-sm font-semibold text-slate-900 whitespace-pre-line">${escapeHtml(w.prompt)}</p>
+            ${hasImageFile ? `<div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 max-w-md"><img src="${escapeAttr(w.imageDataUrl)}" alt="Hình minh họa Writing ${idx + 1}" class="w-full max-h-64 object-contain mx-auto" /></div>` : ""}
             <textarea rows="3" spellcheck="false" autocomplete="off"
               onpaste="event.preventDefault(); recordViolation('Cố tình dán (Paste) văn bản trong phần Writing');"
               ondrop="event.preventDefault();"
@@ -826,13 +917,40 @@ function sendReportToGoogleSheets(record) {
       updateCounts();
     }
 
+    function stopActiveAudioPlayback() {
+      if (window._currentExamAudio) {
+        try {
+          window._currentExamAudio.pause();
+          window._currentExamAudio.currentTime = 0;
+        } catch {}
+        window._currentExamAudio = null;
+      }
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+    }
+
     function playListeningOnce(idx) {
       const q = examState.bankData.listening[idx];
       if (!q || examState.playedAudioIds[q.id]) return;
       examState.playedAudioIds[q.id] = true;
       renderExamSection();
+      stopActiveAudioPlayback();
+
+      if (q.audioDataUrl && q.audioDataUrl.trim()) {
+        const audio = new Audio(q.audioDataUrl);
+        window._currentExamAudio = audio;
+        audio.play().catch(() => {
+          if ("speechSynthesis" in window && q.audioText) {
+            const utter = new SpeechSynthesisUtterance(q.audioText);
+            utter.lang = "en-US"; utter.rate = 0.95;
+            window.speechSynthesis.speak(utter);
+          }
+        });
+        return;
+      }
+
       if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(q.audioText);
         utter.lang = "en-US"; utter.rate = 0.95;
         window.speechSynthesis.speak(utter);
@@ -876,7 +994,7 @@ function sendReportToGoogleSheets(record) {
       examState.active = false;
       clearInterval(timerInterval); clearInterval(proctorLoopInterval);
       if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      stopActiveAudioPlayback();
       document.getElementById("watermarkOverlay").classList.add("hidden");
       document.getElementById("fullscreenModal").classList.add("hidden");
       document.getElementById("fullscreenModal").classList.remove("flex");
@@ -944,7 +1062,7 @@ function sendReportToGoogleSheets(record) {
       e.preventDefault();
       const u = document.getElementById("adminUserInput").value.trim();
       const p = document.getElementById("adminPassInput").value;
-      if (u === config.adminUser && p === config.adminPass) { document.getElementById("adminLoginError").classList.add("hidden"); switchView("admin-dashboard"); renderAdminReports(); syncReportsFromGoogleSheets(); }
+      if (u === config.adminUser && p === config.adminPass) { document.getElementById("adminLoginError").classList.add("hidden"); switchView("admin-dash"); renderAdminReports(); syncReportsFromGoogleSheets(); }
       else { document.getElementById("adminLoginError").classList.remove("hidden"); }
     }
 
@@ -1022,14 +1140,136 @@ function sendReportToGoogleSheets(record) {
       showToast("Đã mở khóa", `Đã cấp lại lượt thi cho MSV ${reports[idx].studentId}.`, false);
     }
 
+    function renderPerMinitestScheduleInputs() {
+      const container = document.getElementById("perMinitestScheduleList");
+      if (!container) return;
+      if (!config.schedules) config.schedules = cloneData(DEFAULT_CONFIG.schedules);
+      const mtIds = Object.keys(DEFAULT_BANK);
+      container.innerHTML = mtIds.map(mtId => {
+        const title = bank[mtId]?.title || DEFAULT_BANK[mtId].title;
+        const sched = config.schedules[mtId] || { openAt: "", closeAt: "" };
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+            <div class="md:col-span-4">
+              <p class="text-xs font-extrabold text-slate-900">${escapeHtml(title)}</p>
+              <p class="text-[11px] text-slate-500">Mã: ${escapeHtml(mtId)}</p>
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Mở từ</label>
+              <input id="schedOpen_${mtId}" type="datetime-local" value="${escapeAttr(sched.openAt || "")}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Đóng lúc</label>
+              <input id="schedClose_${mtId}" type="datetime-local" value="${escapeAttr(sched.closeAt || "")}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div class="md:col-span-2 flex md:justify-end items-center gap-1.5 pt-3 md:pt-0">
+              <button type="button" onclick="setSingleMinitestSchedule('${mtId}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">Đặt lịch</button>
+              <button type="button" onclick="clearMinitestSchedule('${mtId}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-red-50 text-red-700 border border-slate-300 hover:border-red-200 text-[11px] font-bold">Xóa lịch</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function setSingleMinitestSchedule(mtId) {
+      const openVal = document.getElementById(`schedOpen_${mtId}`)?.value || "";
+      const closeVal = document.getElementById(`schedClose_${mtId}`)?.value || "";
+      if (openVal && closeVal && new Date(closeVal).getTime() < new Date(openVal).getTime()) {
+        showToast("Thời gian không hợp lệ", "Giờ đóng bài phải sau hoặc bằng giờ mở bài.", true);
+        return;
+      }
+      if (!config.schedules) config.schedules = cloneData(DEFAULT_CONFIG.schedules);
+      config.schedules[mtId] = { openAt: openVal, closeAt: closeVal };
+      saveJson(STORAGE_CONFIG_KEY, config);
+      onStudentMinitestSelectChange();
+      const label = bank[mtId]?.title || mtId;
+      showToast("Đã đặt lịch", `Đã cập nhật lịch thi cho ${label}.`, false);
+    }
+
+    function clearMinitestSchedule(mtId) {
+      const openEl = document.getElementById(`schedOpen_${mtId}`);
+      const closeEl = document.getElementById(`schedClose_${mtId}`);
+      if (openEl) openEl.value = "";
+      if (closeEl) closeEl.value = "";
+      if (!config.schedules) config.schedules = cloneData(DEFAULT_CONFIG.schedules);
+      config.schedules[mtId] = { openAt: "", closeAt: "" };
+      saveJson(STORAGE_CONFIG_KEY, config);
+      onStudentMinitestSelectChange();
+      showToast("Đã xóa lịch riêng", `Đã xóa cấu hình giờ riêng của ${mtId}.`, false);
+    }
+
     function saveExamConfig() {
       config.openAt = document.getElementById("cfgOpenAt").value;
       config.closeAt = document.getElementById("cfgCloseAt").value;
+      if (!config.schedules) config.schedules = cloneData(DEFAULT_CONFIG.schedules);
+      Object.keys(DEFAULT_BANK).forEach(mtId => {
+        const openVal = document.getElementById(`schedOpen_${mtId}`)?.value || "";
+        const closeVal = document.getElementById(`schedClose_${mtId}`)?.value || "";
+        config.schedules[mtId] = { openAt: openVal, closeAt: closeVal };
+      });
       const np = document.getElementById("cfgNewPass").value.trim();
       if (np) config.adminPass = np;
       saveJson(STORAGE_CONFIG_KEY, config);
       document.getElementById("cfgNewPass").value = "";
-      showToast("Đã lưu cấu hình", "Lịch mở/đóng bài thi và mật khẩu đã được cập nhật.", false);
+      onStudentMinitestSelectChange();
+      showToast("Đã lưu cấu hình", "Lịch mở/đóng từng Minitest và mật khẩu đã được cập nhật.", false);
+    }
+
+    function syncBuilderInputsToBank() {
+      document.querySelectorAll("#builderQuestionsList [data-mt]").forEach(el => {
+        const { mt, sec, idx, field, opt } = el.dataset;
+        const item = bank[mt]?.[sec]?.[Number(idx)];
+        if (!item) return;
+        if (opt !== undefined) item.options[Number(opt)] = el.value;
+        else if (field === "correct") item.correct = Number(el.value);
+        else if (field === "keywords") item.keywords = el.value.split(",").map(s => s.trim()).filter(Boolean);
+        else if (field) item[field] = el.value;
+      });
+    }
+
+    function handleMediaFileUpload(inputEl, mtId, sec, idx, field) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const isAudio = field === "audioDataUrl";
+      const maxBytes = isAudio ? 2 * 1024 * 1024 : 1024 * 1024;
+      if (file.size > maxBytes) {
+        showToast("File quá lớn", isAudio ? "Vui lòng chọn file Audio <= 2MB để không đầy bộ nhớ trình duyệt." : "Vui lòng chọn file Ảnh <= 1MB để không đầy bộ nhớ trình duyệt.");
+        inputEl.value = "";
+        return;
+      }
+      syncBuilderInputsToBank();
+      const reader = new FileReader();
+      reader.onload = function () {
+        const item = bank[mtId]?.[sec]?.[Number(idx)];
+        if (!item) return;
+        item[field] = String(reader.result || "");
+        saveJson(STORAGE_BANK_KEY, bank);
+        renderAdminBuilder();
+        showToast("Đã tải file lên", isAudio ? "Đã gắn file Audio cho câu hỏi (nhớ bấm Lưu thay đổi đề thi)." : "Đã gắn hình ảnh cho câu hỏi (nhớ bấm Lưu thay đổi đề thi).", false);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeMediaFile(mtId, sec, idx, field) {
+      syncBuilderInputsToBank();
+      const item = bank[mtId]?.[sec]?.[Number(idx)];
+      if (!item) return;
+      item[field] = "";
+      saveJson(STORAGE_BANK_KEY, bank);
+      renderAdminBuilder();
+      showToast("Đã gỡ file", "Đã xóa tệp đính kèm khỏi câu hỏi.", false);
+    }
+
+    function resetTeacherListeningPreview(mtId, idx) {
+      const q = bank && bank[mtId] && bank[mtId].listening && bank[mtId].listening[idx];
+      if (!q) return;
+      if (examState && examState.playedAudioIds && examState.playedAudioIds[q.id]) {
+        delete examState.playedAudioIds[q.id];
+      }
+      stopActiveAudioPlayback();
+      if (examState && examState.active && examState.minitestId === mtId && examState.section === "LISTENING") {
+        renderExamSection();
+      }
+      showToast("Đã đặt lại lượt nghe", `Đã đặt lại lượt nghe cho câu Listening ${idx + 1} (${mtId}).`, false);
     }
 
     function switchBuilderSection(sec) {
@@ -1045,56 +1285,85 @@ function sendReportToGoogleSheets(record) {
     function renderAdminBuilder() {
       document.getElementById("cfgOpenAt").value = config.openAt || "";
       document.getElementById("cfgCloseAt").value = config.closeAt || "";
+      renderPerMinitestScheduleInputs();
+
       const mtId = document.getElementById("builderMinitestSelect").value;
       const mt = bank[mtId];
       const list = document.getElementById("builderQuestionsList");
       if (!mt) return;
 
       if (currentBuilderSection === "LISTENING") {
-        list.innerHTML = mt.listening.map((q, idx) => `
+        list.innerHTML = mt.listening.map((q, idx) => {
+          const hasImg = !!(q.imageDataUrl && q.imageDataUrl.trim());
+          const hasAud = !!(q.audioDataUrl && q.audioDataUrl.trim());
+          return `
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-blue-800">Listening Câu ${idx + 1}</span>
-              <input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="part" value="${escapeAttr(q.part)}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white w-48" />
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="resetTeacherListeningPreview('${mtId}', ${idx})" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold">Đặt lại lượt nghe</button>
+                <input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="part" value="${escapeAttr(q.part)}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white w-48" />
+              </div>
             </div>
             <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Đề bài / Câu dẫn hiển thị</label><input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="prompt" value="${escapeAttr(q.prompt)}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" /></div>
-            <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Nội dung đọc Audio (TTS tiếng Anh)</label><textarea rows="2" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="audioText" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(q.audioText)}</textarea></div>
+            <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Nội dung đọc Audio (TTS tiếng Anh — dùng khi không có file Audio tải lên)</label><textarea rows="2" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="audioText" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(q.audioText)}</textarea></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 rounded-xl bg-white border border-slate-200">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tải Hình ảnh (tối đa 1MB)</label>
+                <input type="file" accept="image/*" onchange="handleMediaFileUpload(this, '${mtId}', 'listening', ${idx}, 'imageDataUrl')" class="block w-full text-[11px] text-slate-600" />
+                ${hasImg ? `<div class="mt-2 flex items-center gap-2"><img src="${escapeAttr(q.imageDataUrl)}" alt="Preview" class="h-14 w-20 object-cover rounded border border-slate-200" /><button type="button" onclick="removeMediaFile('${mtId}', 'listening', ${idx}, 'imageDataUrl')" class="px-2 py-1 rounded bg-red-50 text-red-700 text-[11px] font-bold">Xóa ảnh</button></div>` : `<p class="text-[11px] text-slate-400 mt-1">Chưa tải ảnh</p>`}
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tải File Audio MP3/WAV (tối đa 2MB)</label>
+                <input type="file" accept="audio/*" onchange="handleMediaFileUpload(this, '${mtId}', 'listening', ${idx}, 'audioDataUrl')" class="block w-full text-[11px] text-slate-600" />
+                ${hasAud ? `<div class="mt-2 space-y-1.5"><audio controls src="${escapeAttr(q.audioDataUrl)}" class="w-full h-8"></audio><button type="button" onclick="removeMediaFile('${mtId}', 'listening', ${idx}, 'audioDataUrl')" class="px-2 py-1 rounded bg-red-50 text-red-700 text-[11px] font-bold">Xóa file Audio</button></div>` : `<p class="text-[11px] text-slate-400 mt-1">Chưa tải file Audio (đang dùng TTS)</p>`}
+              </div>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${q.options.map((opt, oIdx) => `<input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-opt="${oIdx}" value="${escapeAttr(opt)}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />`).join("")}</div>
             <div class="flex items-center gap-2 text-xs"><span class="font-bold text-slate-700">Đáp án đúng:</span><select data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="correct" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold"><option value="0" ${q.correct === 0 ? "selected" : ""}>A</option><option value="1" ${q.correct === 1 ? "selected" : ""}>B</option><option value="2" ${q.correct === 2 ? "selected" : ""}>C</option><option value="3" ${q.correct === 3 ? "selected" : ""}>D</option></select></div>
-          </div>`).join("");
+          </div>`;
+        }).join("");
       } else if (currentBuilderSection === "READING") {
-        list.innerHTML = mt.reading.map((q, idx) => `
+        list.innerHTML = mt.reading.map((q, idx) => {
+          const hasImg = !!(q.imageDataUrl && q.imageDataUrl.trim());
+          return `
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-blue-800">Reading Câu ${idx + 1}</span>
               <input type="text" data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-field="part" value="${escapeAttr(q.part)}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white w-48" />
             </div>
             <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Nội dung câu hỏi / Đoạn văn Reading</label><textarea rows="3" data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-field="prompt" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(q.prompt)}</textarea></div>
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Tải Hình ảnh minh họa Reading (tối đa 1MB, tùy chọn)</label>
+              <input type="file" accept="image/*" onchange="handleMediaFileUpload(this, '${mtId}', 'reading', ${idx}, 'imageDataUrl')" class="block w-full text-[11px] text-slate-600" />
+              ${hasImg ? `<div class="mt-2 flex items-center gap-2"><img src="${escapeAttr(q.imageDataUrl)}" alt="Preview" class="h-14 w-20 object-cover rounded border border-slate-200" /><button type="button" onclick="removeMediaFile('${mtId}', 'reading', ${idx}, 'imageDataUrl')" class="px-2 py-1 rounded bg-red-50 text-red-700 text-[11px] font-bold">Xóa ảnh</button></div>` : `<p class="text-[11px] text-slate-400 mt-1">Chưa tải ảnh</p>`}
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${q.options.map((opt, oIdx) => `<input type="text" data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-opt="${oIdx}" value="${escapeAttr(opt)}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />`).join("")}</div>
             <div class="flex items-center gap-2 text-xs"><span class="font-bold text-slate-700">Đáp án đúng:</span><select data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-field="correct" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold"><option value="0" ${q.correct === 0 ? "selected" : ""}>A</option><option value="1" ${q.correct === 1 ? "selected" : ""}>B</option><option value="2" ${q.correct === 2 ? "selected" : ""}>C</option><option value="3" ${q.correct === 3 ? "selected" : ""}>D</option></select></div>
-          </div>`).join("");
+          </div>`;
+        }).join("");
       } else {
-        list.innerHTML = mt.writing.map((w, idx) => `
+        list.innerHTML = mt.writing.map((w, idx) => {
+          const hasImg = !!(w.imageDataUrl && w.imageDataUrl.trim());
+          return `
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
             <span class="text-xs font-extrabold text-blue-800">Writing Task ${idx + 1} (1.0 điểm)</span>
             <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Đề bài / Yêu cầu viết câu</label><textarea rows="3" data-mt="${mtId}" data-sec="writing" data-idx="${idx}" data-field="prompt" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(w.prompt)}</textarea></div>
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Tải Hình ảnh minh họa Writing (tối đa 1MB, tùy chọn)</label>
+              <input type="file" accept="image/*" onchange="handleMediaFileUpload(this, '${mtId}', 'writing', ${idx}, 'imageDataUrl')" class="block w-full text-[11px] text-slate-600" />
+              ${hasImg ? `<div class="mt-2 flex items-center gap-2"><img src="${escapeAttr(w.imageDataUrl)}" alt="Preview" class="h-14 w-20 object-cover rounded border border-slate-200" /><button type="button" onclick="removeMediaFile('${mtId}', 'writing', ${idx}, 'imageDataUrl')" class="px-2 py-1 rounded bg-red-50 text-red-700 text-[11px] font-bold">Xóa ảnh</button></div>` : `<p class="text-[11px] text-slate-400 mt-1">Chưa tải ảnh</p>`}
+            </div>
             <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Từ khóa chấm tự động (cách nhau bởi dấu phẩy)</label><input type="text" data-mt="${mtId}" data-sec="writing" data-idx="${idx}" data-field="keywords" value="${escapeAttr((w.keywords || []).join(", "))}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" /></div>
-          </div>`).join("");
+          </div>`;
+        }).join("");
       }
     }
 
     function saveBuilderBank(silent = false) {
-      document.querySelectorAll("#builderQuestionsList [data-mt]").forEach(el => {
-        const { mt, sec, idx, field, opt } = el.dataset;
-        const item = bank[mt]?.[sec]?.[Number(idx)];
-        if (!item) return;
-        if (opt !== undefined) item.options[Number(opt)] = el.value;
-        else if (field === "correct") item.correct = Number(el.value);
-        else if (field === "keywords") item.keywords = el.value.split(",").map(s => s.trim()).filter(Boolean);
-        else if (field) item[field] = el.value;
-      });
-      saveJson(STORAGE_BANK_KEY, bank);
-      if (!silent) showToast("Đã lưu đề thi", "Toàn bộ câu hỏi Listening, Reading & Writing đã được cập nhật.", false);
+      syncBuilderInputsToBank();
+      const saved = saveJson(STORAGE_BANK_KEY, bank);
+      if (!silent && saved) showToast("Đã lưu đề thi", "Toàn bộ câu hỏi, hình ảnh/audio và đề thi đã được cập nhật.", false);
     }
 
     function resetCurrentMinitestBank() {
