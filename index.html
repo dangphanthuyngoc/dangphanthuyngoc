@@ -1247,11 +1247,12 @@
       showToast("Đã khôi phục", `Đã đưa ${mtId} về nội dung mẫu ban đầu.`, false);
     }
 
-    function exportReportsCsv() {
-      const headers = ["StudentName", "StudentId", "Class", "Minitest", "Listening", "Reading", "Writing", "TotalScore", "Violations", "SubmittedAt"];
-      const rows = reports.map(r => [r.studentName, r.studentId, r.studentClass, r.minitestId, r.listeningScore, r.readingScore, r.writingScore, r.totalScore, r.violations, r.submittedAt].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
-      downloadBlob("﻿" + [headers.join(","), ...rows].const csvBody = [headers.join(","), ...rows].join("\n");
-  downloadBlob("\uFEFF" + csvBody, "toeic-te1-results.csv", "text/csv;charset=utf-8;");, "toeic-te1-results.csv", "text/csv;charset=utf-8;");
+function exportReportsCsv() {
+  const headers = ["StudentName", "StudentId", "Class", "Minitest", "Listening", "Reading", "Writing", "TotalScore", "Violations", "SubmittedAt"];
+  const rows = reports.map(r => [r.studentName, r.studentId, r.studentClass, r.minitestId, r.listeningScore, r.readingScore, r.writingScore, r.totalScore, r.violations, r.submittedAt].map(v => '"' + String(v ?? "").replaceAll('"', '""') + '"').join(","));
+  const csvBody = [headers.join(","), ...rows].join("\n");
+  downloadBlob("\uFEFF" + csvBody, "toeic-te1-results.csv", "text/csv;charset=utf-8;");
+}
     }
 
     function exportReportsJson() {
