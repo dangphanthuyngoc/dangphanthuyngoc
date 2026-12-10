@@ -553,45 +553,30 @@
     async function enableProctorCamera(isPreCheck = false) {
       const helpNote = document.getElementById("camHelpNote");
       helpNote.classList.add("hidden");
-
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        const msg = "Trình duyệt hoặc bối cảnh trang không hỗ trợ getUserMedia. Hãy mở trực tiếp trang web ở tab riêng bằng HTTPS (Chrome/Safari).";
-        helpNote.textContent = msg;
-        helpNote.classList.remove("hidden");
-        showToast("Không hỗ trợ Camera", msg);
+        const msg = "Trình duyệt không hỗ trợ getUserMedia. Hãy mở bằng HTTPS (Chrome/Edge/Safari).";
+        helpNote.textContent = msg; helpNote.classList.remove("hidden"); showToast("Không hỗ trợ Camera", msg);
         return false;
       }
-
       try {
-        if (cameraStream) {
-          cameraStream.getTracks().forEach(t => t.stop());
-          cameraStream = null;
-        }
-        cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        });
-
+        if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         if (isPreCheck) {
           const v = document.getElementById("preCheckVideo");
-          v.srcObject = cameraStream;
-          await v.play().catch(() => {});
+          v.srcObject = cameraStream; await v.play().catch(() => {});
           document.getElementById("preCheckPlaceholder").classList.add("hidden");
           const badge = document.getElementById("preCamStatus");
           badge.textContent = "Camera đã sẵn sàng";
           badge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
         } else {
           const v = document.getElementById("examCameraVideo");
-          v.srcObject = cameraStream;
-          await v.play().catch(() => {});
+          v.srcObject = cameraStream; await v.play().catch(() => {});
           initAiModels();
         }
         return true;
       } catch (err) {
-        const msg = `Không bật được camera (${err.name || "Lỗi"}). Hãy kiểm tra quyền Camera trong trình duyệt và tắt các ứng dụng đang dùng camera (Zoom, Meet, v.v.).`;
-        helpNote.textContent = msg;
-        helpNote.classList.remove("hidden");
-        showToast("Lỗi Camera", msg);
+        const msg = `Không bật được camera (${err.name || "Lỗi"}). Hãy cấp quyền Camera trên trình duyệt và tắt ứng dụng đang dùng camera.`;
+        helpNote.textContent = msg; helpNote.classList.remove("hidden"); showToast("Lỗi Camera", msg);
         return false;
       }
     }
@@ -601,9 +586,7 @@
       try {
         if (!cocoModel && window.cocoSsd) cocoModel = await window.cocoSsd.load();
         if (!faceMeshModel && window.FaceMesh) {
-          faceMeshModel = new window.FaceMesh({
-            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/${file}`
-          });
+          faceMeshModel = new window.FaceMesh({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/${file}` });
           faceMeshModel.setOptions({ maxNumFaces: 2, refineLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
           faceMeshModel.onResults(onFaceMeshResults);
         }
@@ -621,9 +604,7 @@
         if (!examState || !examState.active) return;
         const video = document.getElementById("examCameraVideo");
         if (!video || video.readyState < 2) return;
-        if (faceMeshModel) {
-          try { await faceMeshModel.send({ image: video }); } catch {}
-        }
+        if (faceMeshModel) { try { await faceMeshModel.send({ image: video }); } catch {} }
         if (cocoModel) {
           try {
             const preds = await cocoModel.detect(video);
@@ -638,29 +619,14 @@
       if (!examState || !examState.active) return;
       const statusEl = document.getElementById("proctorLiveStatusText");
       const faces = results.multiFaceLandmarks || [];
-      if (faces.length === 0) {
-        statusEl.textContent = "Không thấy khuôn mặt!";
-        recordViolation("Không phát hiện khuôn mặt trước camera");
-        return;
-      }
-      if (faces.length > 1) {
-        statusEl.textContent = "Phát hiện nhiều người!";
-        recordViolation("Phát hiện nhiều hơn 1 người trong khung hình");
-        return;
-      }
-      const lm = faces[0];
-      const nose = lm[1], leftCheek = lm[234], rightCheek = lm[454], chin = lm[152], forehead = lm[10];
+      if (faces.length === 0) { statusEl.textContent = "Không thấy khuôn mặt!"; recordViolation("Không phát hiện khuôn mặt trước camera"); return; }
+      if (faces.length > 1) { statusEl.textContent = "Phát hiện nhiều người!"; recordViolation("Phát hiện nhiều hơn 1 người trong khung hình"); return; }
+      const lm = faces[0], nose = lm[1], leftCheek = lm[234], rightCheek = lm[454], chin = lm[152], forehead = lm[10];
       const yawRatio = Math.abs(nose.x - leftCheek.x) / Math.max(0.01, Math.abs(rightCheek.x - leftCheek.x));
       const pitchRatio = (nose.y - forehead.y) / Math.max(0.01, (chin.y - forehead.y));
-      if (yawRatio < 0.25 || yawRatio > 0.75) {
-        statusEl.textContent = "Quay đầu sang bên!";
-        recordViolation("Quay nghiêng đầu khỏi màn hình");
-      } else if (pitchRatio > 0.72) {
-        statusEl.textContent = "Cúi đầu nhìn xuống!";
-        recordViolation("Cúi đầu thấp quá mức cho phép");
-      } else {
-        statusEl.textContent = "Khuôn mặt ổn định";
-      }
+      if (yawRatio < 0.25 || yawRatio > 0.75) { statusEl.textContent = "Quay đầu sang bên!"; recordViolation("Quay nghiêng đầu khỏi màn hình"); }
+      else if (pitchRatio > 0.72) { statusEl.textContent = "Cúi đầu nhìn xuống!"; recordViolation("Cúi đầu thấp quá mức cho phép"); }
+      else { statusEl.textContent = "Khuôn mặt ổn định"; }
     }
 
     function recordViolation(reason) {
@@ -672,9 +638,7 @@
       examState.violationLogs.push({ time: new Date().toLocaleTimeString("vi-VN"), reason });
       updateViolationUi();
       showToast(`Cảnh báo ${examState.violations}/${MAX_VIOLATIONS}`, `${reason}. Đủ ${MAX_VIOLATIONS} lần hệ thống tự động nộp bài.`);
-      if (examState.violations >= MAX_VIOLATIONS) {
-        finalizeExam("Tự động nộp bài do vi phạm quy chế đủ 3 lần.");
-      }
+      if (examState.violations >= MAX_VIOLATIONS) finalizeExam("Tự động nộp bài do vi phạm quy chế đủ 3 lần.");
     }
 
     function updateViolationUi() {
@@ -687,50 +651,28 @@
       e.preventDefault();
       const sched = isScheduleOpen();
       if (!sched.ok) return showToast("Chưa thể vào thi", sched.reason);
-
       const studentName = document.getElementById("stuName").value.trim();
       const studentId = document.getElementById("stuId").value.trim();
       const studentClass = document.getElementById("stuClass").value.trim();
       const minitestId = document.getElementById("stuMinitestSelect").value;
-
-      if (hasCompletedMinitest(studentId, minitestId)) {
-        checkStudentIdLockPreview();
-        return;
-      }
-
+      if (hasCompletedMinitest(studentId, minitestId)) { checkStudentIdLockPreview(); return; }
       const camOk = await enableProctorCamera(false);
       if (!camOk) return;
-
       const mtData = cloneData(bank[minitestId]);
       examState = {
-        active: true,
-        studentName,
-        studentId,
-        studentClass,
-        minitestId,
-        minitestTitle: mtData.title,
-        section: "LISTENING",
-        remainingSec: EXAM_DURATION_SECONDS,
-        violations: 0,
-        violationLogs: [],
-        playedAudioIds: {},
-        mcAnswers: {},
-        wrAnswers: { 0: "", 1: "", 2: "" },
-        bankData: mtData
+        active: true, studentName, studentId, studentClass, minitestId, minitestTitle: mtData.title,
+        section: "LISTENING", remainingSec: EXAM_DURATION_SECONDS, violations: 0, violationLogs: [],
+        playedAudioIds: {}, mcAnswers: {}, wrAnswers: { 0: "", 1: "", 2: "" }, bankData: mtData
       };
-
       document.getElementById("topNavButtons").classList.add("hidden");
       document.getElementById("examHeaderStats").classList.remove("hidden");
       document.getElementById("examHeaderStats").classList.add("flex");
       document.getElementById("hdrStudentInfo").textContent = `${studentName} (${studentId})`;
-
       const wm = document.getElementById("watermarkOverlay");
       const svgText = encodeURIComponent(`${studentId} · ${studentName}`);
       wm.style.backgroundImage = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='140'><text x='10' y='70' fill='%230f172a' font-size='14' font-family='sans-serif'>${svgText}</text></svg>")`;
       wm.classList.remove("hidden");
-
       try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
-
       switchView("exam");
       renderExamSection();
       startTimer();
@@ -743,9 +685,7 @@
         if (!examState || !examState.active) return;
         examState.remainingSec -= 1;
         updateTimerUi();
-        if (examState.remainingSec <= 0) {
-          finalizeExam("Hết thời gian làm bài 20 phút.");
-        }
+        if (examState.remainingSec <= 0) finalizeExam("Hết thời gian làm bài 20 phút.");
       }, 1000);
     }
 
@@ -759,9 +699,7 @@
       examState.section = sec;
       ["LISTENING", "READING", "WRITING"].forEach(s => {
         const btn = document.getElementById("secTab" + s[0] + s.slice(1).toLowerCase());
-        btn.className = s === sec
-          ? "flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white"
-          : "flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700";
+        btn.className = s === sec ? "flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white" : "flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700";
       });
       renderExamSection();
     }
@@ -770,8 +708,7 @@
       const container = document.getElementById("examQuestionsContainer");
       const jumpGrid = document.getElementById("questionJumpGrid");
       const bottomActions = document.getElementById("sectionBottomActions");
-      container.innerHTML = "";
-      jumpGrid.innerHTML = "";
+      container.innerHTML = ""; jumpGrid.innerHTML = "";
 
       if (examState.section === "LISTENING") {
         examState.bankData.listening.forEach((q, idx) => {
@@ -785,7 +722,6 @@
               <span class="text-[11px] font-semibold ${played ? "text-slate-400" : "text-emerald-700"}">${played ? "Đã phát (1/1 lần)" : "Chưa phát"}</span>
             </div>
             <p class="text-sm font-semibold text-slate-900">${escapeHtml(q.prompt)}</p>
-            ${q.imageDataUrl ? `<img src="${q.imageDataUrl}" alt="Question image" class="max-h-56 rounded-xl border border-slate-200" />` : ""}
             <button type="button" ${played ? "disabled" : ""} onclick="playListeningOnce(${idx})"
               class="px-4 py-2 rounded-xl text-xs font-bold ${played ? "bg-slate-200 text-slate-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 text-white"}">
               ${played ? "Đã hết lượt nghe" : "Phát Audio (Chỉ 1 lần)"}
@@ -798,13 +734,10 @@
                   <span>${escapeHtml(opt)}</span>
                 </label>`;
               }).join("")}
-            </div>
-          `;
+            </div>`;
           container.appendChild(card);
-
           const jb = document.createElement("button");
-          jb.type = "button";
-          jb.textContent = idx + 1;
+          jb.type = "button"; jb.textContent = idx + 1;
           jb.onclick = () => document.getElementById(`qCard_${idx}`)?.scrollIntoView({ behavior: "smooth" });
           jb.className = `py-1.5 rounded-lg text-xs font-bold ${examState.mcAnswers[q.id] !== undefined ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"}`;
           jumpGrid.appendChild(jb);
@@ -826,13 +759,10 @@
                   <span>${escapeHtml(opt)}</span>
                 </label>`;
               }).join("")}
-            </div>
-          `;
+            </div>`;
           container.appendChild(card);
-
           const jb = document.createElement("button");
-          jb.type = "button";
-          jb.textContent = idx + 1;
+          jb.type = "button"; jb.textContent = idx + 1;
           jb.onclick = () => document.getElementById(`qCard_${idx}`)?.scrollIntoView({ behavior: "smooth" });
           jb.className = `py-1.5 rounded-lg text-xs font-bold ${examState.mcAnswers[q.id] !== undefined ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"}`;
           jumpGrid.appendChild(jb);
@@ -852,13 +782,10 @@
               ondrop="event.preventDefault();"
               oninput="examState.wrAnswers[${idx}] = this.value; updateCounts();"
               placeholder="Nhập câu trả lời tiếng Anh của bạn..."
-              class="writing-input w-full p-3 rounded-xl border border-slate-300 text-sm">${escapeHtml(val)}</textarea>
-          `;
+              class="writing-input w-full p-3 rounded-xl border border-slate-300 text-sm">${escapeHtml(val)}</textarea>`;
           container.appendChild(card);
-
           const jb = document.createElement("button");
-          jb.type = "button";
-          jb.textContent = `W${idx + 1}`;
+          jb.type = "button"; jb.textContent = `W${idx + 1}`;
           jb.onclick = () => document.getElementById(`qCard_${idx}`)?.scrollIntoView({ behavior: "smooth" });
           jb.className = `py-1.5 rounded-lg text-xs font-bold ${val.trim().length > 0 ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700"}`;
           jumpGrid.appendChild(jb);
@@ -873,22 +800,15 @@
       if (!q || examState.playedAudioIds[q.id]) return;
       examState.playedAudioIds[q.id] = true;
       renderExamSection();
-      if (q.audioDataUrl) {
-        const audio = new Audio(q.audioDataUrl);
-        audio.play().catch(() => {});
-      } else if ("speechSynthesis" in window) {
+      if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(q.audioText);
-        utter.lang = "en-US";
-        utter.rate = 0.95;
+        utter.lang = "en-US"; utter.rate = 0.95;
         window.speechSynthesis.speak(utter);
       }
     }
 
-    function selectMcAnswer(qId, optIdx) {
-      examState.mcAnswers[qId] = optIdx;
-      updateCounts();
-    }
+    function selectMcAnswer(qId, optIdx) { examState.mcAnswers[qId] = optIdx; updateCounts(); }
 
     function updateCounts() {
       if (!examState) return;
@@ -908,33 +828,23 @@
       document.getElementById("submitSummaryBox").innerHTML = `
         <div>• Trắc nghiệm đã chọn: <strong>${doneMc}/${totalMc}</strong> câu</div>
         <div>• Writing đã nhập: <strong>${doneWr}/3</strong> câu</div>
-        <div>• Cảnh báo vi phạm: <strong>${examState.violations}/${MAX_VIOLATIONS}</strong></div>
-      `;
+        <div>• Cảnh báo vi phạm: <strong>${examState.violations}/${MAX_VIOLATIONS}</strong></div>`;
       const m = document.getElementById("submitConfirmModal");
-      m.classList.remove("hidden");
-      m.classList.add("flex");
+      m.classList.remove("hidden"); m.classList.add("flex");
     }
 
     function closeSubmitConfirmModal() {
       const m = document.getElementById("submitConfirmModal");
-      m.classList.add("hidden");
-      m.classList.remove("flex");
+      m.classList.add("hidden"); m.classList.remove("flex");
     }
 
-    function confirmFinalSubmit() {
-      closeSubmitConfirmModal();
-      finalizeExam("Thí sinh chủ động nộp bài.");
-    }
+    function confirmFinalSubmit() { closeSubmitConfirmModal(); finalizeExam("Thí sinh chủ động nộp bài."); }
 
     function finalizeExam(reason) {
       if (!examState || !examState.active) return;
       examState.active = false;
-      clearInterval(timerInterval);
-      clearInterval(proctorLoopInterval);
-      if (cameraStream) {
-        cameraStream.getTracks().forEach(t => t.stop());
-        cameraStream = null;
-      }
+      clearInterval(timerInterval); clearInterval(proctorLoopInterval);
+      if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       document.getElementById("watermarkOverlay").classList.add("hidden");
       document.getElementById("fullscreenModal").classList.add("hidden");
@@ -951,7 +861,7 @@
       let wScore = 0;
       examState.bankData.writing.forEach((w, idx) => {
         const txt = (examState.wrAnswers[idx] || "").toLowerCase();
-        const words = txt.trim().split(/\s+/).filter(Boolean).length;
+        const words = txt.trim().split(" ").filter(Boolean).length;
         if (words >= 5) {
           const hit = (w.keywords || []).filter(k => txt.includes(k.toLowerCase())).length;
           wScore += hit > 0 ? 1.0 : 0.5;
@@ -961,31 +871,17 @@
       const totalScore = Number((listeningScore + readingScore + writingScore).toFixed(2));
 
       const record = {
-        id: "REP_" + Date.now(),
-        studentName: examState.studentName,
-        studentId: examState.studentId,
-        studentClass: examState.studentClass,
-        minitestId: examState.minitestId,
-        minitestTitle: examState.minitestTitle,
-        submittedAt: new Date().toLocaleString("vi-VN"),
-        submitReason: reason,
-        violations: examState.violations,
-        violationLogs: examState.violationLogs,
-        listeningScore,
-        readingScore,
-        writingScore,
-        totalScore,
-        wrAnswers: examState.wrAnswers,
-        unlocked: false
+        id: "REP_" + Date.now(), studentName: examState.studentName, studentId: examState.studentId, studentClass: examState.studentClass,
+        minitestId: examState.minitestId, minitestTitle: examState.minitestTitle, submittedAt: new Date().toLocaleString("vi-VN"),
+        submitReason: reason, violations: examState.violations, violationLogs: examState.violationLogs,
+        listeningScore, readingScore, writingScore, totalScore, wrAnswers: examState.wrAnswers, unlocked: false
       };
-
       reports.unshift(record);
       saveJson(STORAGE_REPORTS_KEY, reports);
 
       document.getElementById("examHeaderStats").classList.add("hidden");
       document.getElementById("examHeaderStats").classList.remove("flex");
       document.getElementById("topNavButtons").classList.remove("hidden");
-
       document.getElementById("submitReasonText").textContent = reason;
       document.getElementById("confTotalScore").textContent = `${totalScore.toFixed(1)} / 10.0`;
       document.getElementById("confListeningScore").textContent = `${listeningScore.toFixed(1)} / 3.5`;
@@ -997,57 +893,30 @@
       document.getElementById("confStudentClass").textContent = record.studentClass;
       document.getElementById("confSubmittedAt").textContent = record.submittedAt;
       document.getElementById("confViolations").textContent = `${record.violations} / ${MAX_VIOLATIONS}`;
-
       switchView("submitted");
     }
 
-    function resetToStudentLogin() {
-      examState = null;
-      document.getElementById("studentLoginForm").reset();
-      switchView("login");
-    }
+    function resetToStudentLogin() { examState = null; document.getElementById("studentLoginForm").reset(); switchView("login"); }
+    function reenterFullscreen() { const m = document.getElementById("fullscreenModal"); m.classList.add("hidden"); m.classList.remove("flex"); document.documentElement.requestFullscreen?.().catch(() => {}); }
 
-    function reenterFullscreen() {
-      const m = document.getElementById("fullscreenModal");
-      m.classList.add("hidden");
-      m.classList.remove("flex");
-      document.documentElement.requestFullscreen?.().catch(() => {});
-    }
-
-    document.addEventListener("visibilitychange", () => {
-      if (examState && examState.active && document.hidden) {
-        recordViolation("Rời khỏi tab / cửa sổ trình duyệt khi đang thi");
-      }
-    });
+    document.addEventListener("visibilitychange", () => { if (examState && examState.active && document.hidden) recordViolation("Rời khỏi tab / cửa sổ trình duyệt khi đang thi"); });
     document.addEventListener("fullscreenchange", () => {
       if (examState && examState.active && !document.fullscreenElement) {
         recordViolation("Thoát chế độ toàn màn hình");
-        const m = document.getElementById("fullscreenModal");
-        m.classList.remove("hidden");
-        m.classList.add("flex");
+        const m = document.getElementById("fullscreenModal"); m.classList.remove("hidden"); m.classList.add("flex");
       }
     });
-    document.addEventListener("contextmenu", (e) => {
-      if (examState && examState.active) e.preventDefault();
-    });
+    document.addEventListener("contextmenu", (e) => { if (examState && examState.active) e.preventDefault(); });
 
-    // ADMIN FUNCTIONS
     function handleAdminLogin(e) {
       e.preventDefault();
       const u = document.getElementById("adminUserInput").value.trim();
       const p = document.getElementById("adminPassInput").value;
-      if (u === config.adminUser && p === config.adminPass) {
-        document.getElementById("adminLoginError").classList.add("hidden");
-        switchView("admin-dash");
-      } else {
-        document.getElementById("adminLoginError").classList.remove("hidden");
-      }
+      if (u === config.adminUser && p === config.adminPass) { document.getElementById("adminLoginError").classList.add("hidden"); switchView("admin-dash"); }
+      else { document.getElementById("adminLoginError").classList.remove("hidden"); }
     }
 
-    function logoutAdmin() {
-      document.getElementById("adminPassInput").value = "";
-      switchView("login");
-    }
+    function logoutAdmin() { document.getElementById("adminPassInput").value = ""; switchView("login"); }
 
     function switchAdminTab(tab) {
       document.getElementById("adminPanelReports").classList.toggle("hidden", tab !== "reports");
@@ -1056,14 +925,26 @@
       document.getElementById("adminTabBuilder").className = tab === "builder" ? "px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white" : "px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700";
     }
 
+    function getFilteredReports() {
+      const filterEl = document.getElementById("reportMinitestFilter");
+      const selectedMt = filterEl ? filterEl.value : "ALL";
+      return reports.map((r, originalIdx) => ({ r, originalIdx }))
+        .filter(item => selectedMt === "ALL" || item.r.minitestId === selectedMt);
+    }
+
     function renderAdminReports() {
       document.getElementById("adminReportCount").textContent = reports.length;
       const box = document.getElementById("adminReportsContainer");
-      if (reports.length === 0) {
-        box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">Chưa có sinh viên nào nộp bài.</div>`;
+      const filtered = getFilteredReports();
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">Không có bài nộp nào khớp với bộ lọc đã chọn.</div>`;
         return;
       }
-      box.innerHTML = reports.map((r, idx) => `
+      box.innerHTML = filtered.map(({ r, originalIdx }) => {
+        const logsHtml = Array.isArray(r.violationLogs) && r.violationLogs.length > 0
+          ? `<p class="text-xs text-red-600 font-medium">Nhật ký vi phạm: ${r.violationLogs.map(v => `[${escapeHtml(v.time)}] ${escapeHtml(v.reason)}`).join(" · ")}</p>`
+          : "";
+        return `
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1072,18 +953,14 @@
             </div>
             <div class="flex items-center gap-2">
               <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-50 text-blue-700">${Number(r.totalScore || 0).toFixed(1)} / 10.0</span>
-              <button type="button" onclick="unlockStudentAttempt(${idx})"
-                class="px-3 py-1 rounded-lg text-xs font-bold ${r.unlocked ? "bg-slate-200 text-slate-600" : "bg-amber-100 hover:bg-amber-200 text-amber-900"}">
-                ${r.unlocked ? "Đã mở khóa" : "Mở khóa thi lại"}
-              </button>
+              <button type="button" onclick="unlockStudentAttempt(${originalIdx})" class="px-3 py-1 rounded-lg text-xs font-bold ${r.unlocked ? "bg-slate-200 text-slate-600" : "bg-amber-100 hover:bg-amber-200 text-amber-900"}">${r.unlocked ? "Đã mở khóa" : "Mở khóa thi lại"}</button>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
             <span>L: <strong>${r.listeningScore}</strong> · R: <strong>${r.readingScore}</strong> · W: <strong>${r.writingScore}</strong> · Vi phạm: <strong class="text-red-600">${r.violations}/3</strong> · Nộp lúc: ${escapeHtml(r.submittedAt)}</span>
             <label class="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg">
               <span class="font-semibold text-slate-700">Sửa điểm W (0–3):</span>
-              <input type="number" step="0.1" min="0" max="3" value="${r.writingScore}" onchange="updateReportWritingScore(${idx}, this.value)"
-                class="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-bold text-slate-900" />
+              <input type="number" step="0.1" min="0" max="3" value="${r.writingScore}" onchange="updateReportWritingScore(${originalIdx}, this.value)" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-bold text-slate-900" />
             </label>
           </div>
           <div class="bg-slate-50 rounded-xl p-3 text-xs space-y-1">
@@ -1092,9 +969,9 @@
             <p>W2: ${escapeHtml(r.wrAnswers?.[1] || "(trống)")}</p>
             <p>W3: ${escapeHtml(r.wrAnswers?.[2] || "(trống)")}</p>
           </div>
-          ${(r.violationLogs || []).length > 0 ? `<div class="text-[11px] text-red-700">Nhật ký vi phạm: ${r.violationLogs.map(v => `[${escapeHtml(v.time)}] ${escapeHtml(v.reason)}`).join(" | ")}</div>` : ""}
-        </div>
-      `).join("");
+          ${logsHtml}
+        </div>`;
+      }).join("");
     }
 
     function updateReportWritingScore(idx, newVal) {
@@ -1103,7 +980,7 @@
       reports[idx].totalScore = Number((Number(reports[idx].listeningScore || 0) + Number(reports[idx].readingScore || 0) + reports[idx].writingScore).toFixed(2));
       saveJson(STORAGE_REPORTS_KEY, reports);
       renderAdminReports();
-      showToast("Đã cập nhật điểm", `Tổng điểm mới của ${reports[idx].studentName}: ${reports[idx].totalScore.toFixed(1)}/10.0`, false);
+      showToast("Đã cập nhật điểm", `Tổng điểm mới: ${reports[idx].totalScore.toFixed(1)}/10.0`, false);
     }
 
     function unlockStudentAttempt(idx) {
@@ -1128,10 +1005,7 @@
       currentBuilderSection = sec;
       ["LISTENING", "READING", "WRITING"].forEach(s => {
         const btn = document.getElementById("bldTab" + s[0] + s.slice(1).toLowerCase());
-        if (!btn) return;
-        btn.className = s === sec
-          ? "px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white"
-          : "px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700";
+        if (btn) btn.className = s === sec ? "px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white" : "px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700";
       });
       renderAdminBuilder();
     }
@@ -1149,84 +1023,31 @@
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-blue-800">Listening Câu ${idx + 1}</span>
-              <input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="part" value="${escapeAttr(q.part)}"
-                class="px-2.5 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white w-48" />
+              <input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="part" value="${escapeAttr(q.part)}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white w-48" />
             </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Đề bài / Câu dẫn hiển thị</label>
-              <input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="prompt" value="${escapeAttr(q.prompt)}"
-                class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nội dung đọc Audio (TTS tiếng Anh)</label>
-              <textarea rows="2" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="audioText"
-                class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(q.audioText)}</textarea>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              ${q.options.map((opt, oIdx) => `
-                <input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-opt="${oIdx}" value="${escapeAttr(opt)}"
-                  class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-              `).join("")}
-            </div>
-            <div class="flex items-center gap-2 text-xs">
-              <span class="font-bold text-slate-700">Đáp án đúng:</span>
-              <select data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="correct" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold">
-                <option value="0" ${q.correct === 0 ? "selected" : ""}>A</option>
-                <option value="1" ${q.correct === 1 ? "selected" : ""}>B</option>
-                <option value="2" ${q.correct === 2 ? "selected" : ""}>C</option>
-                <option value="3" ${q.correct === 3 ? "selected" : ""}>D</option>
-              </select>
-            </div>
-          </div>
-        `).join("");
+            <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Đề bài / Câu dẫn hiển thị</label><input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="prompt" value="${escapeAttr(q.prompt)}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" /></div>
+            <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Nội dung đọc Audio (TTS tiếng Anh)</label><textarea rows="2" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="audioText" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(q.audioText)}</textarea></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${q.options.map((opt, oIdx) => `<input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-opt="${oIdx}" value="${escapeAttr(opt)}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />`).join("")}</div>
+            <div class="flex items-center gap-2 text-xs"><span class="font-bold text-slate-700">Đáp án đúng:</span><select data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="correct" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold"><option value="0" ${q.correct === 0 ? "selected" : ""}>A</option><option value="1" ${q.correct === 1 ? "selected" : ""}>B</option><option value="2" ${q.correct === 2 ? "selected" : ""}>C</option><option value="3" ${q.correct === 3 ? "selected" : ""}>D</option></select></div>
+          </div>`).join("");
       } else if (currentBuilderSection === "READING") {
         list.innerHTML = mt.reading.map((q, idx) => `
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-blue-800">Reading Câu ${idx + 1}</span>
-              <input type="text" data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-field="part" value="${escapeAttr(q.part)}"
-                class="px-2.5 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white w-48" />
+              <input type="text" data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-field="part" value="${escapeAttr(q.part)}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white w-48" />
             </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nội dung câu hỏi / Đoạn văn Reading</label>
-              <textarea rows="3" data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-field="prompt"
-                class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(q.prompt)}</textarea>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              ${q.options.map((opt, oIdx) => `
-                <input type="text" data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-opt="${oIdx}" value="${escapeAttr(opt)}"
-                  class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-              `).join("")}
-            </div>
-            <div class="flex items-center gap-2 text-xs">
-              <span class="font-bold text-slate-700">Đáp án đúng:</span>
-              <select data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-field="correct" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold">
-                <option value="0" ${q.correct === 0 ? "selected" : ""}>A</option>
-                <option value="1" ${q.correct === 1 ? "selected" : ""}>B</option>
-                <option value="2" ${q.correct === 2 ? "selected" : ""}>C</option>
-                <option value="3" ${q.correct === 3 ? "selected" : ""}>D</option>
-              </select>
-            </div>
-          </div>
-        `).join("");
+            <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Nội dung câu hỏi / Đoạn văn Reading</label><textarea rows="3" data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-field="prompt" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(q.prompt)}</textarea></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${q.options.map((opt, oIdx) => `<input type="text" data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-opt="${oIdx}" value="${escapeAttr(opt)}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />`).join("")}</div>
+            <div class="flex items-center gap-2 text-xs"><span class="font-bold text-slate-700">Đáp án đúng:</span><select data-mt="${mtId}" data-sec="reading" data-idx="${idx}" data-field="correct" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold"><option value="0" ${q.correct === 0 ? "selected" : ""}>A</option><option value="1" ${q.correct === 1 ? "selected" : ""}>B</option><option value="2" ${q.correct === 2 ? "selected" : ""}>C</option><option value="3" ${q.correct === 3 ? "selected" : ""}>D</option></select></div>
+          </div>`).join("");
       } else {
         list.innerHTML = mt.writing.map((w, idx) => `
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
             <span class="text-xs font-extrabold text-blue-800">Writing Task ${idx + 1} (1.0 điểm)</span>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Đề bài / Yêu cầu viết câu</label>
-              <textarea rows="3" data-mt="${mtId}" data-sec="writing" data-idx="${idx}" data-field="prompt"
-                class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(w.prompt)}</textarea>
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Từ khóa chấm tự động (cách nhau bởi dấu phẩy)</label>
-              <input type="text" data-mt="${mtId}" data-sec="writing" data-idx="${idx}" data-field="keywords"
-                value="${escapeAttr((w.keywords || []).join(", "))}"
-                placeholder="VD: submit, report"
-                class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-            </div>
-          </div>
-        `).join("");
+            <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Đề bài / Yêu cầu viết câu</label><textarea rows="3" data-mt="${mtId}" data-sec="writing" data-idx="${idx}" data-field="prompt" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(w.prompt)}</textarea></div>
+            <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Từ khóa chấm tự động (cách nhau bởi dấu phẩy)</label><input type="text" data-mt="${mtId}" data-sec="writing" data-idx="${idx}" data-field="keywords" value="${escapeAttr((w.keywords || []).join(", "))}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" /></div>
+          </div>`).join("");
       }
     }
 
@@ -1235,15 +1056,10 @@
         const { mt, sec, idx, field, opt } = el.dataset;
         const item = bank[mt]?.[sec]?.[Number(idx)];
         if (!item) return;
-        if (opt !== undefined) {
-          item.options[Number(opt)] = el.value;
-        } else if (field === "correct") {
-          item.correct = Number(el.value);
-        } else if (field === "keywords") {
-          item.keywords = el.value.split(",").map(s => s.trim()).filter(Boolean);
-        } else if (field) {
-          item[field] = el.value;
-        }
+        if (opt !== undefined) item.options[Number(opt)] = el.value;
+        else if (field === "correct") item.correct = Number(el.value);
+        else if (field === "keywords") item.keywords = el.value.split(",").map(s => s.trim()).filter(Boolean);
+        else if (field) item[field] = el.value;
       });
       saveJson(STORAGE_BANK_KEY, bank);
       if (!silent) showToast("Đã lưu đề thi", "Toàn bộ câu hỏi Listening, Reading & Writing đã được cập nhật.", false);
@@ -1257,22 +1073,22 @@
       showToast("Đã khôi phục", `Đã đưa ${mtId} về nội dung mẫu ban đầu.`, false);
     }
 
-function exportReportsCsv() {
-  const headers = ["StudentName", "StudentId", "Class", "Minitest", "Listening", "Reading", "Writing", "TotalScore", "Violations", "SubmittedAt"];
-  const rows = reports.map(function(r) {
-    const fields = [r.studentName, r.studentId, r.studentClass, r.minitestId, r.listeningScore, r.readingScore, r.writingScore, r.totalScore, r.violations, r.submittedAt];
-    return fields.map(function(v) {
-      return '"' + String(v == null ? "" : v).split('"').join('""') + '"';
-    }).join(",");
-  });
-  const csvBody = [headers.join(",")].concat(rows).join("\n");
-  downloadBlob("\uFEFF" + csvBody, "toeic-te1-results.csv", "text/csv;charset=utf-8;");
-}
-    
-
-    function exportReportsJson() {
-      downloadBlob(JSON.stringify(reports, null, 2), "toeic-te1-results.json", "application/json");
+    function exportReportsCsv() {
+      const selectedMt = document.getElementById("reportMinitestFilter")?.value || "ALL";
+      const listToExport = getFilteredReports().map(item => item.r);
+      const headers = ["StudentName", "StudentId", "Class", "Minitest", "Listening", "Reading", "Writing", "TotalScore", "Violations", "SubmittedAt"];
+      const rows = listToExport.map(function(r) {
+        const fields = [r.studentName, r.studentId, r.studentClass, r.minitestId, r.listeningScore, r.readingScore, r.writingScore, r.totalScore, r.violations, r.submittedAt];
+        return fields.map(function(v) {
+          return '"' + String(v == null ? "" : v).split('"').join('""') + '"';
+        }).join(",");
+      });
+      const csvBody = [headers.join(",")].concat(rows).join("\n");
+      const fileName = selectedMt === "ALL" ? "toeic-te1-results-ALL.csv" : `toeic-te1-results-${selectedMt}.csv`;
+      downloadBlob("\uFEFF" + csvBody, fileName, "text/csv;charset=utf-8;");
     }
+
+    function exportReportsJson() { downloadBlob(JSON.stringify(reports, null, 2), "toeic-te1-results.json", "application/json"); }
 
     function downloadBlob(content, filename, mime) {
       const a = document.createElement("a");
@@ -1281,13 +1097,8 @@ function exportReportsCsv() {
       a.click();
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
-    }
-
-    function escapeAttr(str) {
-      return String(str ?? "").replace(/"/g, "&quot;");
-    }
+    function escapeHtml(str) { return String(str ?? "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s])); }
+    function escapeAttr(str) { return String(str ?? "").replace(/"/g, "&quot;"); }
 
     onStudentMinitestSelectChange();
   </script>
