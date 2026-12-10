@@ -455,6 +455,27 @@ function sendReportToGoogleSheets(record) {
         body: JSON.stringify(record)
       }).catch(() => {});
     }
+  async function syncReportsFromGoogleSheets() {
+      if (!GOOGLE_SHEET_WEBHOOK_URL || GOOGLE_SHEET_WEBHOOK_URL.includes("DÁN_LINK_WEB_APP_EXEC_CỦA_BẠN_VÀO_ĐÂY")) return;
+      try {
+        const res = await fetch(GOOGLE_SHEET_WEBHOOK_URL);
+        const data = await res.json();
+        if (data && data.status === "ok" && Array.isArray(data.reports)) {
+          const localMap = new Map(reports.map(r => [r.id, r]));
+          const merged = data.reports.map(remote => {
+            const local = localMap.get(remote.id);
+            return local ? { ...remote, writingScore: local.writingScore, totalScore: local.totalScore, unlocked: local.unlocked } : remote;
+          });
+          data.reports.forEach(r => localMap.delete(r.id));
+          localMap.forEach(onlyLocal => merged.push(onlyLocal));
+          reports = merged;
+          saveJson(STORAGE_REPORTS_KEY, reports);
+          if (typeof renderAdminReports === "function") renderAdminReports();
+        }
+      } catch (err) {
+        console.warn("Không đồng bộ được từ Google Sheets:", err);
+      }
+    }
     let config = loadJson(STORAGE_CONFIG_KEY, DEFAULT_CONFIG);
     let bank = loadJson(STORAGE_BANK_KEY, DEFAULT_BANK);
     let reports = loadJson(STORAGE_REPORTS_KEY, []);
