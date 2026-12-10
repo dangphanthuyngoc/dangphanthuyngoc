@@ -1258,7 +1258,7 @@ function exportReportsCsv() {
   const csvBody = [headers.join(",")].concat(rows).join("\n");
   downloadBlob("\uFEFF" + csvBody, "toeic-te1-results.csv", "text/csv;charset=utf-8;");
 }
-    }
+    
 
     function exportReportsJson() {
       downloadBlob(JSON.stringify(reports, null, 2), "toeic-te1-results.json", "application/json");
