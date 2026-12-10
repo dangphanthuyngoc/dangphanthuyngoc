@@ -309,6 +309,7 @@
           </select>
         </div>
         <div class="flex gap-2">
+<button type="button" onclick="syncReportsFromGoogleSheets()" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">Đồng bộ Sheet</button>
           <button type="button" onclick="exportReportsCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Xuất CSV</button>
           <button type="button" onclick="exportReportsJson()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Tải JSON</button>
         </div>
@@ -943,7 +944,7 @@ function sendReportToGoogleSheets(record) {
       e.preventDefault();
       const u = document.getElementById("adminUserInput").value.trim();
       const p = document.getElementById("adminPassInput").value;
-      if (u === config.adminUser && p === config.adminPass) { document.getElementById("adminLoginError").classList.add("hidden"); switchView("admin-dash"); }
+      if (u === config.adminUser && p === config.adminPass) { document.getElementById("adminLoginError").classList.add("hidden"); switchView("admin-dashboard"); renderAdminReports(); syncReportsFromGoogleSheets(); }
       else { document.getElementById("adminLoginError").classList.remove("hidden"); }
     }
 
