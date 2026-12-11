@@ -562,7 +562,10 @@
       });
     }
 
+    let _idbHydratedPromise = null;
     async function hydrateFromIndexedDb() {
+      if (_idbHydratedPromise) return _idbHydratedPromise;
+      _idbHydratedPromise = (async () => {
       const savedBank = await idbGet(STORAGE_BANK_KEY);
       if (savedBank && typeof savedBank === "object") {
         bank = { ...cloneData(DEFAULT_BANK), ...savedBank };
@@ -581,8 +584,9 @@
       if (savedConfig && typeof savedConfig === "object") {
         config = { ...cloneData(DEFAULT_CONFIG), ...savedConfig, schedules: { ...cloneData(DEFAULT_CONFIG.schedules), ...(savedConfig.schedules || {}) } };
         onStudentMinitestSelectChange();
-    hydrateFromIndexedDb();
       }
+      })();
+      return _idbHydratedPromise;
     }
 function sendReportToGoogleSheets(record) {
       const whUrl = getSheetWebhookUrl();
@@ -889,6 +893,7 @@ function sendReportToGoogleSheets(record) {
       if (hasCompletedMinitest(studentId, minitestId)) { checkStudentIdLockPreview(); return; }
       const camOk = await enableProctorCamera(false);
       if (!camOk) return;
+      await hydrateFromIndexedDb();
       const mtData = cloneData(bank[minitestId]);
       examState = {
         active: true, studentName, studentId, studentClass, minitestId, minitestTitle: mtData.title,
@@ -1049,24 +1054,25 @@ function sendReportToGoogleSheets(record) {
     function playListeningOnce(idx) {
       const q = examState.bankData.listening[idx];
       if (!q || examState.playedAudioIds[q.id]) return;
-      examState.playedAudioIds[q.id] = true;
-      renderExamSection();
       stopActiveAudioPlayback();
 
       if (q.audioDataUrl && q.audioDataUrl.trim()) {
-        const audio = new Audio(q.audioDataUrl);
+        const audio = new Audio();
+        audio.preload = "auto";
+        audio.src = q.audioDataUrl.trim();
         window._currentExamAudio = audio;
-        audio.play().catch(() => {
-          if ("speechSynthesis" in window && q.audioText) {
-            const utter = new SpeechSynthesisUtterance(q.audioText);
-            utter.lang = "en-US"; utter.rate = 0.95;
-            window.speechSynthesis.speak(utter);
-          }
+        examState.playedAudioIds[q.id] = true;
+        renderExamSection();
+        audio.play().catch((err) => {
+          console.warn("Audio file playback error:", err);
+          showToast("Không phát được file Audio", "Trình duyệt không phát được file âm thanh đã tải lên (" + (err && err.message ? err.message : "định dạng hoặc bộ nhớ") + ").", true);
         });
         return;
       }
 
-      if ("speechSynthesis" in window) {
+      examState.playedAudioIds[q.id] = true;
+      renderExamSection();
+      if ("speechSynthesis" in window && q.audioText) {
         const utter = new SpeechSynthesisUtterance(q.audioText);
         utter.lang = "en-US"; utter.rate = 0.95;
         window.speechSynthesis.speak(utter);
