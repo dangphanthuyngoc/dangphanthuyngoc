@@ -185,12 +185,10 @@
 
   <!-- VIEW 2: EXAM ROOM -->
   <main id="viewExamRoom" class="hidden exam-protected pb-16">
-    <div class="max-w-7xl mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <div class="lg:col-span-9 space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-2 flex flex-wrap gap-2 shadow-sm">
-          <button type="button" onclick="switchExamSection('LISTENING')" id="secTabListening" class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white">I. LISTENING (3.5đ)</button>
-          <button type="button" onclick="switchExamSection('READING')" id="secTabReading" class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700">II. READING (3.5đ)</button>
-          <button type="button" onclick="switchExamSection('WRITING')" id="secTabWriting" class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700">III. WRITING (3.0đ)</button>
+<div class="max-w-7xl mx-auto px-4 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">      <div class="lg:col-span-9 space-y-4">
+<div class="order-2 lg:order-1 lg:col-span-9 space-y-4 min-w-0">          <button type="button" onclick="switchExamSection('LISTENING')" id="secTabListening" class="flex-1 min-w-[92px] py-2 sm:py-2.5 px-2 sm:px-3 text-[11px] sm:text-sm rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white">I. LISTENING (3.5đ)</button>
+          <button type="button" onclick="switchExamSection('READING')" id="secTabReading" class="flex-1 min-w-[92px] py-2 sm:py-2.5 px-2 sm:px-3 text-[11px] sm:text-sm rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700">II. READING (3.5đ)</button>
+          <button type="button" onclick="switchExamSection('WRITING')" id="secTabWriting" class="flex-1 min-w-[92px] py-2 sm:py-2.5 px-2 sm:px-3 text-[11px] sm:text-sm rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700">III. WRITING (3.0đ)</button>
         </div>
 
         <div id="examQuestionsContainer" class="space-y-4"></div>
@@ -203,8 +201,9 @@
         </div>
       </div>
 
-      <aside class="lg:col-span-3 space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm sticky top-20">
+      <aside class="order-1 lg:order-2 lg:col-span-3 space-y-4 min-w-0">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm lg:sticky lg:top-20:
+<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm lg:sticky lg:top-20">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-extrabold text-slate-900">Camera AI Giám Sát</span>
             <span id="liveProctorBadge" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">An toàn</span>
