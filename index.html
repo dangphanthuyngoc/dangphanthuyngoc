@@ -1596,6 +1596,7 @@ function sendReportToGoogleSheets(record) {
     function escapeHtml(str) { return String(str ?? "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s])); }
     function escapeAttr(str) { return String(str ?? "").replace(/"/g, "&quot;"); }
 
+    hydrateFromIndexedDb().then(() => syncExamStateFromGoogleSheets());
     onStudentMinitestSelectChange();
   </script>
 </body>
