@@ -598,6 +598,62 @@ function sendReportToGoogleSheets(record) {
         body: JSON.stringify(record)
       }).catch(() => {});
     }
+      function pushStateToGoogleSheets(stateType, dataObj) {
+      const whUrl = getSheetWebhookUrl();
+      if (!whUrl || whUrl.includes("DÁN_LINK_WEB_APP_EXEC_CỦA_BẠN_VÀO_ĐÂY")) return;
+      const serialized = JSON.stringify(dataObj || {});
+      if (serialized.length > 48000) {
+        showToast(
+          "Cảnh báo dung lượng Sheet",
+          "Dữ liệu đề thi gần/vượt giới hạn 50.000 ký tự của 1 ô Google Sheet; tránh chèn file ảnh/audio base64 quá lớn.",
+          true
+        );
+      }
+      fetch(whUrl, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ type: stateType, data: dataObj })
+      }).catch(() => {});
+    }
+
+    async function syncExamStateFromGoogleSheets() {
+      const whUrl = getSheetWebhookUrl();
+      if (!whUrl || whUrl.includes("DÁN_LINK_WEB_APP_EXEC_CỦA_BẠN_VÀO_ĐÂY")) return;
+      try {
+        const sep = whUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${whUrl}${sep}action=get_state&_t=${Date.now()}`);
+        const data = await res.json();
+        if (!data || data.status !== "ok") return;
+
+        let changed = false;
+        if (data.bank && typeof data.bank === "object") {
+          bank = { ...cloneData(DEFAULT_BANK), ...data.bank };
+          saveJson(STORAGE_BANK_KEY, bank);
+          changed = true;
+        }
+        if (data.config && typeof data.config === "object") {
+          const mergedPass = (config && config.adminPass) ? config.adminPass : DEFAULT_CONFIG.adminPass;
+          config = {
+            ...cloneData(DEFAULT_CONFIG),
+            ...data.config,
+            adminPass: data.config.adminPass || mergedPass,
+            schedules: { ...cloneData(DEFAULT_CONFIG.schedules), ...(data.config.schedules || {}) }
+          };
+          saveJson(STORAGE_CONFIG_KEY, config);
+          changed = true;
+        }
+        if (changed) {
+          onStudentMinitestSelectChange();
+          if (!document.getElementById("viewAdminDashboard")?.classList.contains("hidden")) {
+            renderAdminBuilder();
+          }
+        }
+      } catch (err) {
+        console.warn("Không đồng bộ được bank/config từ Google Sheets:", err);
+      }
+    }
+
   function getSheetWebhookUrl() {
       const customUrl = (config && typeof config.sheetWebhookUrl === "string") ? config.sheetWebhookUrl.trim() : "";
       return customUrl || GOOGLE_SHEET_WEBHOOK_URL || "";
