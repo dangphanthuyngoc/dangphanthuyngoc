@@ -951,10 +951,33 @@ if (adminDash && !adminDash.classList.contains("hidden")) return;
       const sched = isScheduleOpen(minitestId);
       if (!sched.ok) return showToast("Chưa thể vào thi", sched.reason);
       if (hasCompletedMinitest(studentId, minitestId)) { checkStudentIdLockPreview(); return; }
-      const camOk = await enableProctorCamera(false);
-      if (!camOk) return;
-      await hydrateFromIndexedDb();
-      await syncExamStateFromGoogleSheets();
+            const startBtn = document.getElementById("btnStartExamSubmit");
+      if (startBtn) {
+        startBtn.disabled = true;
+        startBtn.textContent = "Đang vào phòng thi...";
+      }
+
+      const hasLiveCam = cameraStream && cameraStream.getVideoTracks().some(t => t.readyState === "live");
+      let camOk = true;
+      if (hasLiveCam) {
+        const v = document.getElementById("examCameraVideo");
+        if (v) { v.srcObject = cameraStream; v.play().catch(() => {}); }
+        initAiModels();
+      } else {
+        camOk = await enableProctorCamera(false);
+      }
+
+      if (!camOk) {
+        if (startBtn) {
+          startBtn.disabled = false;
+          startBtn.textContent = "Bắt đầu làm bài thi (20 phút)";
+        }
+        return;
+      }
+
+      hydrateFromIndexedDb().catch(() => {});
+      syncExamStateFromGoogleSheets().catch(() => {});
+
       const mtData = cloneData(bank[minitestId]);
       examState = {
         active: true, studentName, studentId, studentClass, minitestId, minitestTitle: mtData.title,
@@ -970,9 +993,15 @@ if (adminDash && !adminDash.classList.contains("hidden")) return;
       wm.style.backgroundImage = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='140'><text x='10' y='70' fill='%230f172a' font-size='14' font-family='sans-serif'>${svgText}</text></svg>")`;
       wm.classList.remove("hidden");
       try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
+
+      if (startBtn) {
+        startBtn.disabled = false;
+        startBtn.textContent = "Bắt đầu làm bài thi (20 phút)";
+      }
       switchView("exam");
       renderExamSection();
       startTimer();
+
     }
 
     function startTimer() {
