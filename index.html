@@ -1504,8 +1504,6 @@ if (adminDash && !adminDash.classList.contains("hidden")) return;
     }
 
     function finalizeExam(reason) {
-
-    function finalizeExam(reason) {
       if (!examState || !examState.active) return;
       examState.active = false;
       clearInterval(timerInterval); clearInterval(proctorLoopInterval);
