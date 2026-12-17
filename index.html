@@ -1171,6 +1171,339 @@ if (adminDash && !adminDash.classList.contains("hidden")) return;
     }
 
     function confirmFinalSubmit() { closeSubmitConfirmModal(); finalizeExam("Thí sinh chủ động nộp bài."); }
+    function scoreToeicPictureWriting(answerText, options = {}) {
+      const maxScore = typeof options.maxScore === "number" && options.maxScore > 0 ? options.maxScore : 1.0;
+      const raw = (answerText || "").toString().trim();
+
+      if (!raw) {
+        return {
+          score: 0,
+          maxScore,
+          passed: false,
+          breakdown: { keywords: 0, grammar: 0, spelling: 0 },
+          issues: ["Chưa nhập câu trả lời."],
+          summary: `0 / ${maxScore} điểm — Chưa có nội dung.`
+        };
+      }
+
+      // Chặn >= 2 câu thành 0 điểm (tách theo ., !, ? hoặc xuống dòng; bỏ qua phần rỗng)
+      const sentences = raw
+        .split(/(?:[.!?]+|\r?\n)+/)
+        .map((s) => s.trim())
+        .filter((s) => /[a-zA-Z0-9]/.test(s));
+
+      if (sentences.length >= 2) {
+        return {
+          score: 0,
+          maxScore,
+          passed: false,
+          breakdown: { keywords: 0, grammar: 0, spelling: 0 },
+          issues: [`Phát hiện ${sentences.length} câu. Phần mô tả tranh chỉ cho phép viết đúng 1 câu.`],
+          summary: `0 / ${maxScore} điểm — Viết từ 2 câu trở lên (0 điểm).`
+        };
+      }
+
+      const singleSentence = sentences[0] || raw;
+      // Không xét viết hoa đầu câu & dấu kết câu; chỉ tách token từ
+      const words = (singleSentence.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) || []);
+      const issues = [];
+
+      const IRREGULAR_LEMMA = {
+        am: "be", is: "be", are: "be", was: "be", were: "be", been: "be", being: "be",
+        have: "have", has: "have", had: "have", having: "have",
+        do: "do", does: "do", did: "do", done: "do", doing: "do",
+        go: "go", goes: "go", went: "go", gone: "go", going: "go",
+        come: "come", comes: "come", came: "come", coming: "come",
+        sit: "sit", sits: "sit", sat: "sit", sitting: "sit",
+        stand: "stand", stands: "stand", stood: "stand", standing: "stand",
+        hold: "hold", holds: "hold", held: "hold", holding: "hold",
+        write: "write", writes: "write", wrote: "write", written: "write", writing: "write",
+        read: "read", reads: "read", reading: "read",
+        speak: "speak", speaks: "speak", spoke: "speak", spoken: "speak", speaking: "speak",
+        take: "take", takes: "take", took: "take", taken: "take", taking: "take",
+        give: "give", gives: "give", gave: "give", given: "give", giving: "give",
+        make: "make", makes: "make", made: "make", making: "make",
+        meet: "meet", meets: "meet", met: "meet", meeting: "meet",
+        send: "send", sends: "send", sent: "send", sending: "send",
+        buy: "buy", buys: "buy", bought: "buy", buying: "buy",
+        sell: "sell", sells: "sell", sold: "sell", selling: "sell",
+        drive: "drive", drives: "drive", drove: "drive", driven: "drive", driving: "drive",
+        ride: "ride", rides: "ride", rode: "ride", ridden: "ride", riding: "ride",
+        wear: "wear", wears: "wear", wore: "wear", worn: "wear", wearing: "wear",
+        eat: "eat", eats: "eat", ate: "eat", eaten: "eat", eating: "eat",
+        drink: "drink", drinks: "drink", drank: "drink", drunk: "drink", drinking: "drink",
+        put: "put", puts: "put", putting: "put",
+        cut: "cut", cuts: "cut", cutting: "cut",
+        set: "set", sets: "set", setting: "set",
+        open: "open", opens: "open", opened: "open", opening: "open",
+        close: "close", closes: "close", closed: "close", closing: "close",
+        look: "look", looks: "look", looked: "look", looking: "look",
+        watch: "watch", watches: "watch", watched: "watch", watching: "watch",
+        talk: "talk", talks: "talk", talked: "talk", talking: "talk",
+        walk: "walk", walks: "walk", walked: "walk", walking: "walk",
+        work: "work", works: "work", worked: "work", working: "work",
+        type: "type", types: "type", typed: "type", typing: "type",
+        clean: "clean", cleans: "clean", cleaned: "clean", cleaning: "clean",
+        carry: "carry", carries: "carry", carried: "carry", carrying: "carry",
+        push: "push", pushes: "push", pushed: "push", pushing: "push",
+        pull: "pull", pulls: "pull", pulled: "pull", pulling: "pull",
+        point: "point", points: "point", pointed: "point", pointing: "point",
+        man: "man", men: "man",
+        woman: "woman", women: "woman",
+        person: "person", people: "person",
+        child: "child", children: "child",
+        employee: "employee", employees: "employee",
+        customer: "customer", customers: "customer",
+        worker: "worker", workers: "worker",
+        manager: "manager", managers: "manager",
+        colleague: "colleague", colleagues: "colleague",
+        document: "document", documents: "document",
+        computer: "computer", computers: "computer",
+        laptop: "laptop", laptops: "laptop",
+        table: "table", tables: "table",
+        desk: "desk", desks: "desk",
+        chair: "chair", chairs: "chair",
+        room: "room", rooms: "room",
+        office: "office", offices: "office",
+        bag: "bag", bags: "bag",
+        box: "box", boxes: "box",
+        phone: "phone", phones: "phone",
+        car: "car", cars: "car",
+        street: "street", streets: "street",
+        building: "building", buildings: "building"
+      };
+
+      const COMMON_MISSPELLINGS = {
+        recieve: "receive", beleive: "believe", occured: "occurred", ocurred: "occurred",
+        seperate: "separate", definately: "definitely", untill: "until",
+        enviroment: "environment", goverment: "government", wich: "which",
+        thier: "their", teh: "the", adn: "and", woamn: "woman", womam: "woman",
+        peopel: "people", meting: "meeting", schedul: "schedule", bussiness: "business",
+        siting: "sitting", writting: "writing", runing: "running", stoping: "stopping",
+        planing: "planning", geting: "getting", puting: "putting", cuting: "cutting",
+        begining: "beginning", writen: "written", studing: "studying"
+      };
+
+      const COMMON_VOCAB = new Set([
+        ...Object.keys(IRREGULAR_LEMMA),
+        ...Object.values(IRREGULAR_LEMMA),
+        "a", "an", "the", "this", "that", "these", "those",
+        "i", "you", "he", "she", "it", "we", "they",
+        "my", "your", "his", "her", "its", "our", "their",
+        "in", "on", "at", "by", "for", "with", "from", "to", "of", "into", "onto", "beside", "next", "near", "behind", "under", "over", "around", "along", "through",
+        "and", "or", "but", "so", "while", "when", "where", "who", "which",
+        "not", "no", "very", "too", "also", "just", "now", "today", "yesterday",
+        "can", "could", "will", "would", "shall", "should", "may", "might", "must",
+        "be", "have", "do", "office", "desk", "table", "chair", "room", "door", "window", "wall", "floor", "screen", "monitor", "keyboard", "mouse", "paper", "pen", "book", "notebook", "bag", "backpack", "suit", "shirt", "jacket", "glasses", "watch", "cup", "coffee", "water", "bottle", "food", "plate", "dish", "plant", "tree", "park", "road", "sidewalk", "sign", "board", "presentation", "team", "staff", "meeting", "project", "report", "email", "call", "task", "work", "job", "store", "shop", "market", "bank", "hotel", "station", "airport", "train", "bus", "bicycle", "bike"
+      ]);
+
+      function normalizeWord(w) {
+        const clean = (w || "").toLowerCase().trim();
+        if (!clean) return "";
+        if (IRREGULAR_LEMMA[clean]) return IRREGULAR_LEMMA[clean];
+
+        if (clean.endsWith("ies") && clean.length > 4) {
+          const base = clean.slice(0, -3) + "y";
+          return IRREGULAR_LEMMA[base] || base;
+        }
+        if (/(ches|shes|xes|zes|sses|oes)$/.test(clean) && clean.length > 4) {
+          const base = clean.replace(/(es)$/, "");
+          return IRREGULAR_LEMMA[base] || base;
+        }
+        if (clean.endsWith("s") && !clean.endsWith("ss") && clean.length > 3) {
+          const base = clean.slice(0, -1);
+          return IRREGULAR_LEMMA[base] || base;
+        }
+        if (clean.endsWith("ing") && clean.length > 5) {
+          const stem = clean.slice(0, -3);
+          if (COMMON_VOCAB.has(stem)) return IRREGULAR_LEMMA[stem] || stem;
+          if (COMMON_VOCAB.has(stem + "e")) return IRREGULAR_LEMMA[stem + "e"] || (stem + "e");
+          if (stem.length >= 3 && stem[stem.length - 1] === stem[stem.length - 2]) {
+            const undoubled = stem.slice(0, -1);
+            if (COMMON_VOCAB.has(undoubled)) return IRREGULAR_LEMMA[undoubled] || undoubled;
+          }
+          return stem;
+        }
+        if (clean.endsWith("ed") && clean.length > 4) {
+          const stem = clean.slice(0, -2);
+          if (COMMON_VOCAB.has(stem)) return IRREGULAR_LEMMA[stem] || stem;
+          if (clean.endsWith("ied") && clean.length > 4) {
+            const yBase = clean.slice(0, -3) + "y";
+            return IRREGULAR_LEMMA[yBase] || yBase;
+          }
+          if (COMMON_VOCAB.has(clean.slice(0, -1))) return IRREGULAR_LEMMA[clean.slice(0, -1)] || clean.slice(0, -1);
+          if (stem.length >= 3 && stem[stem.length - 1] === stem[stem.length - 2]) {
+            const undoubled = stem.slice(0, -1);
+            if (COMMON_VOCAB.has(undoubled)) return IRREGULAR_LEMMA[undoubled] || undoubled;
+          }
+          return stem;
+        }
+        return clean;
+      }
+
+      function isLikelyMisspelled(w) {
+        const clean = (w || "").toLowerCase();
+        if (!clean || clean.length <= 1) return false;
+        if (COMMON_MISSPELLINGS[clean]) return true;
+        if (COMMON_VOCAB.has(clean)) return false;
+        const norm = normalizeWord(clean);
+        if (COMMON_VOCAB.has(norm)) return false;
+        if (/[bcdfghjklmnpqrstvwxz]{5,}/.test(clean)) return true;
+        if (/[aeiou]{4,}/.test(clean)) return true;
+        return false;
+      }
+
+      let misspelledCount = 0;
+      const misspelledSet = new Set();
+      for (const w of words) {
+        if (isLikelyMisspelled(w)) {
+          misspelledCount++;
+          const suggestion = COMMON_MISSPELLINGS[w] ? ` -> "${COMMON_MISSPELLINGS[w]}"` : "";
+          misspelledSet.add(`"${w}"${suggestion}`);
+        }
+      }
+      if (misspelledSet.size > 0) {
+        issues.push(`Chính tả: ${Array.from(misspelledSet).join(", ")}.`);
+      }
+
+      const rawKeywords = Array.isArray(options.keywords)
+        ? options.keywords
+        : typeof options.keywords === "string"
+          ? options.keywords.split(/[,;]+/)
+          : [];
+
+      const requiredKeywords = [];
+      const excludedTokens = new Set((options.excludeWords || []).map((x) => normalizeWord(x)));
+
+      for (const item of rawKeywords) {
+        const trimmed = (item || "").trim();
+        if (!trimmed) continue;
+        if (trimmed.startsWith("-") && trimmed.length > 1) {
+          excludedTokens.add(normalizeWord(trimmed.slice(1)));
+        } else {
+          requiredKeywords.push(trimmed.toLowerCase());
+        }
+      }
+
+      const sentenceNormText = words.map(normalizeWord).join(" ");
+      const sentenceLowerText = words.join(" ");
+
+      let matchedKeywordCount = 0;
+      const missingKeywords = [];
+
+      for (const kw of requiredKeywords) {
+        const kwWords = kw.match(/[a-z]+(?:'[a-z]+)?/g) || [];
+        if (!kwWords.length) continue;
+
+        const kwNormPhrase = kwWords.map(normalizeWord).join(" ");
+        const hasExactPhrase = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(sentenceLowerText);
+        const hasNormPhrase = new RegExp(`\\b${kwNormPhrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(sentenceNormText);
+        const anyKwTokenMisspelled = kwWords.some((t) => isLikelyMisspelled(t));
+
+        if (!anyKwTokenMisspelled && (hasExactPhrase || hasNormPhrase)) {
+          matchedKeywordCount++;
+        } else {
+          missingKeywords.push(kw);
+        }
+      }
+
+      let hitExcludedCount = 0;
+      for (const w of words) {
+        if (excludedTokens.has(w) || excludedTokens.has(normalizeWord(w))) {
+          hitExcludedCount++;
+        }
+      }
+      if (hitExcludedCount > 0) {
+        issues.push("Có từ không phù hợp/bị loại trừ.");
+      }
+      if (missingKeywords.length > 0) {
+        issues.push(`Thiếu từ cho sẵn: ${missingKeywords.join(", ")}.`);
+      }
+
+      let grammarPenalty = 0;
+      const singularSubjects = new Set(["he", "she", "it", "man", "woman", "person", "child", "employee", "customer", "worker", "manager", "colleague", "document", "computer", "laptop", "table", "desk", "chair", "room", "office", "bag", "box", "phone", "car", "street", "building"]);
+      const pluralSubjects = new Set(["they", "we", "men", "women", "people", "children", "employees", "customers", "workers", "managers", "colleagues", "documents", "computers", "laptops", "tables", "desks", "chairs", "rooms", "offices", "bags", "boxes", "phones", "cars", "streets", "buildings"]);
+
+      let hasVerbOrAux = false;
+
+      for (let i = 0; i < words.length; i++) {
+        const curr = words[i];
+        const next = words[i + 1] || "";
+        const currNorm = normalizeWord(curr);
+
+        if (["is", "am", "are", "was", "were", "has", "have", "had", "do", "does", "did", "can", "could", "will", "would", "shall", "should", "may", "might", "must"].includes(curr) || IRREGULAR_LEMMA[curr] || curr.endsWith("ing") || curr.endsWith("ed") || (curr.endsWith("s") && !curr.endsWith("ss") && curr.length > 3)) {
+          hasVerbOrAux = true;
+        }
+
+        if (curr === "they" && ["is", "was", "has", "does"].includes(next)) {
+          grammarPenalty += 0.4;
+          issues.push(`Hòa hợp chủ - vị: "${curr} ${next}".`);
+        }
+        if (["he", "she", "it"].includes(curr) && ["are", "were", "have", "do"].includes(next)) {
+          grammarPenalty += 0.4;
+          issues.push(`Hòa hợp chủ - vị: "${curr} ${next}".`);
+        }
+        if (pluralSubjects.has(currNorm) && ["is", "was", "has"].includes(next)) {
+          grammarPenalty += 0.35;
+          issues.push(`Chủ ngữ số nhiều "${curr}" + "${next}".`);
+        }
+        if (singularSubjects.has(currNorm) && ["are", "were", "have"].includes(next)) {
+          grammarPenalty += 0.35;
+          issues.push(`Chủ ngữ số ít "${curr}" + "${next}".`);
+        }
+
+        if (["is", "am", "are", "was", "were"].includes(curr) && next) {
+          if (["sit", "stand", "hold", "write", "read", "speak", "take", "give", "make", "meet", "send", "work", "walk", "talk", "type", "wear", "eat", "drink", "open", "close", "look", "watch", "go", "come"].includes(next)) {
+            grammarPenalty += 0.35;
+            issues.push(`Chia động từ sau "${curr}": cần dạng phù hợp (vd: V-ing).`);
+          }
+        }
+
+        if (["can", "could", "will", "would", "shall", "should", "may", "might", "must"].includes(curr) && next) {
+          if (next.endsWith("ing") || (next.endsWith("ed") && next.length > 3) || (next.endsWith("s") && !next.endsWith("ss") && next.length > 3)) {
+            grammarPenalty += 0.3;
+            issues.push(`Sau "${curr}" nên dùng động từ nguyên thể.`);
+          }
+        }
+      }
+
+      if (!hasVerbOrAux && words.length > 0) {
+        grammarPenalty += 0.5;
+        issues.push("Thiếu động từ/vị ngữ.");
+      }
+
+      const kwWeight = maxScore * 0.5;
+      const grammarWeight = maxScore * 0.3;
+      const spellingWeight = maxScore * 0.2;
+
+      let keywordScore = kwWeight;
+      if (requiredKeywords.length > 0) {
+        keywordScore = (matchedKeywordCount / requiredKeywords.length) * kwWeight;
+      }
+      if (hitExcludedCount > 0) {
+        keywordScore = Math.max(0, keywordScore - kwWeight * 0.5 * hitExcludedCount);
+      }
+
+      const grammarScore = Math.max(0, grammarWeight * (1 - Math.min(1, grammarPenalty)));
+      const spellingScore = Math.max(0, spellingWeight - spellingWeight * 0.35 * misspelledCount);
+
+      const totalScore = Number(Math.max(0, Math.min(maxScore, keywordScore + grammarScore + spellingScore)).toFixed(2));
+
+      return {
+        score: totalScore,
+        maxScore,
+        passed: totalScore >= maxScore * 0.6 && misspelledCount === 0 && grammarPenalty === 0,
+        breakdown: {
+          keywords: Number(keywordScore.toFixed(2)),
+          grammar: Number(grammarScore.toFixed(2)),
+          spelling: Number(spellingScore.toFixed(2))
+        },
+        issues,
+        summary: `${totalScore} / ${maxScore} điểm${issues.length ? ` — ${issues.join(" ")}` : " — Đạt yêu cầu."}`
+      };
+    }
+
+    function finalizeExam(reason) {
 
     function finalizeExam(reason) {
       if (!examState || !examState.active) return;
