@@ -1523,15 +1523,17 @@ if (adminDash && !adminDash.classList.contains("hidden")) return;
       examState.bankData.reading.forEach(q => { if (examState.mcAnswers[q.id] === q.correct) rCorrect += 1; });
       const readingScore = Number(((rCorrect / examState.bankData.reading.length) * 3.5).toFixed(2));
 
-      let wScore = 0;
+            let wScore = 0;
+      const writingFeedback = [];
       examState.bankData.writing.forEach((w, idx) => {
-        const txt = (examState.wrAnswers[idx] || "").toLowerCase();
-        const words = txt.trim().split(" ").filter(Boolean).length;
-        if (words >= 5) {
-          const hit = (w.keywords || []).filter(k => txt.includes(k.toLowerCase())).length;
-          wScore += hit > 0 ? 1.0 : 0.5;
-        }
+        const res = scoreToeicPictureWriting(examState.wrAnswers[idx] || "", {
+          keywords: w.keywords || [],
+          maxScore: 1.0
+        });
+        wScore += res.score;
+        writingFeedback.push(`W${idx + 1}: ${res.summary}`);
       });
+
       const writingScore = Number(wScore.toFixed(2));
       const totalScore = Number((listeningScore + readingScore + writingScore).toFixed(2));
 
