@@ -620,6 +620,8 @@ function sendReportToGoogleSheets(record) {
     async function syncExamStateFromGoogleSheets() {
       const whUrl = getSheetWebhookUrl();
       if (!whUrl || whUrl.includes("DÁN_LINK_WEB_APP_EXEC_CỦA_BẠN_VÀO_ĐÂY")) return;
+      const adminDash = document.getElementById("viewAdminDashboard");
+if (adminDash && !adminDash.classList.contains("hidden")) return;
       try {
         const sep = whUrl.includes("?") ? "&" : "?";
         const res = await fetch(`${whUrl}${sep}action=get_state&_t=${Date.now()}`);
