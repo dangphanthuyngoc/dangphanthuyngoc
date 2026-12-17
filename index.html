@@ -1554,6 +1554,7 @@ function sendReportToGoogleSheets(record) {
     function saveBuilderBank(silent = false) {
       syncBuilderInputsToBank();
       const saved = saveJson(STORAGE_BANK_KEY, bank);
+      if (saved) pushStateToGoogleSheets("save_bank", bank);
       if (!silent && saved) showToast("Đã lưu đề thi", "Toàn bộ câu hỏi, hình ảnh/audio và đề thi đã được cập nhật.", false);
     }
 
