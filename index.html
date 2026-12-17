@@ -1358,6 +1358,7 @@ function sendReportToGoogleSheets(record) {
       if (!config.schedules) config.schedules = cloneData(DEFAULT_CONFIG.schedules);
       config.schedules[mtId] = { openAt: openVal, closeAt: closeVal };
       saveJson(STORAGE_CONFIG_KEY, config);
+      pushStateToGoogleSheets("save_config", config);
       onStudentMinitestSelectChange();
       const label = bank[mtId]?.title || mtId;
       showToast("Đã đặt lịch", `Đã cập nhật lịch thi cho ${label}.`, false);
@@ -1371,6 +1372,7 @@ function sendReportToGoogleSheets(record) {
       if (!config.schedules) config.schedules = cloneData(DEFAULT_CONFIG.schedules);
       config.schedules[mtId] = { openAt: "", closeAt: "" };
       saveJson(STORAGE_CONFIG_KEY, config);
+      pushStateToGoogleSheets("save_config", config);
       onStudentMinitestSelectChange();
       showToast("Đã xóa lịch riêng", `Đã xóa cấu hình giờ riêng của ${mtId}.`, false);
     }
