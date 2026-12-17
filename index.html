@@ -1504,16 +1504,18 @@ if (adminDash && !adminDash.classList.contains("hidden")) return;
             </div>
             <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Đề bài / Câu dẫn hiển thị</label><input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="prompt" value="${escapeAttr(q.prompt)}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" /></div>
             <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Nội dung đọc Audio (TTS tiếng Anh — dùng khi không có file Audio tải lên)</label><textarea rows="2" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="audioText" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(q.audioText)}</textarea></div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 rounded-xl bg-white border border-slate-200">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 rounded-xl bg-white border border-slate-200">
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tải Hình ảnh (tự nén tối ưu dung lượng)</label>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Hình ảnh (Dán đường dẫn/link hoặc tải file)</label>
+                <input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="imageDataUrl" value="${escapeAttr(q.imageDataUrl || "")}" placeholder="VD: ./minitest 3-4-5/MT3/listening MT3/1.png" class="w-full px-2.5 py-1.5 mb-2 rounded-lg border border-slate-300 text-[11px] bg-white" />
                 <input type="file" accept="image/*" onchange="handleMediaFileUpload(this, '${mtId}', 'listening', ${idx}, 'imageDataUrl')" class="block w-full text-[11px] text-slate-600" />
-                ${hasImg ? `<div class="mt-2 flex items-center gap-2"><img src="${escapeAttr(q.imageDataUrl)}" alt="Preview" class="h-14 w-20 object-cover rounded border border-slate-200" /><button type="button" onclick="removeMediaFile('${mtId}', 'listening', ${idx}, 'imageDataUrl')" class="px-2 py-1 rounded bg-red-50 text-red-700 text-[11px] font-bold">Xóa ảnh</button></div>` : `<p class="text-[11px] text-slate-400 mt-1">Chưa tải ảnh</p>`}
+                ${hasImg ? `<div class="mt-2 flex items-center gap-2"><img src="${escapeAttr(q.imageDataUrl)}" alt="Preview" class="h-14 w-20 object-cover rounded border border-slate-200" /><button type="button" onclick="removeMediaFile('${mtId}', 'listening', ${idx}, 'imageDataUrl')" class="px-2 py-1 rounded bg-red-50 text-red-700 text-[11px] font-bold">Xóa ảnh</button></div>` : `<p class="text-[11px] text-slate-400 mt-1">Chưa có ảnh</p>`}
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tải File Audio MP3/WAV (tối đa 5MB)</label>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Audio MP3 (Dán đường dẫn/link hoặc tải file)</label>
+                <input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-field="audioDataUrl" value="${escapeAttr(q.audioDataUrl || "")}" placeholder="VD: ./minitest 3-4-5/MT3/listening MT3/1B.mp3" class="w-full px-2.5 py-1.5 mb-2 rounded-lg border border-slate-300 text-[11px] bg-white" />
                 <input type="file" accept="audio/*" onchange="handleMediaFileUpload(this, '${mtId}', 'listening', ${idx}, 'audioDataUrl')" class="block w-full text-[11px] text-slate-600" />
-                ${hasAud ? `<div class="mt-2 space-y-1.5"><audio controls src="${escapeAttr(q.audioDataUrl)}" class="w-full h-8"></audio><button type="button" onclick="removeMediaFile('${mtId}', 'listening', ${idx}, 'audioDataUrl')" class="px-2 py-1 rounded bg-red-50 text-red-700 text-[11px] font-bold">Xóa file Audio</button></div>` : `<p class="text-[11px] text-slate-400 mt-1">Chưa tải file Audio (đang dùng TTS)</p>`}
+                ${hasAud ? `<div class="mt-2 space-y-1.5"><audio controls src="${escapeAttr(q.audioDataUrl)}" class="w-full h-8"></audio><button type="button" onclick="removeMediaFile('${mtId}', 'listening', ${idx}, 'audioDataUrl')" class="px-2 py-1 rounded bg-red-50 text-red-700 text-[11px] font-bold">Xóa file Audio</button></div>` : `<p class="text-[11px] text-slate-400 mt-1">Chưa có Audio (đang dùng TTS)</p>`}
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${q.options.map((opt, oIdx) => `<input type="text" data-mt="${mtId}" data-sec="listening" data-idx="${idx}" data-opt="${oIdx}" value="${escapeAttr(opt)}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />`).join("")}</div>
