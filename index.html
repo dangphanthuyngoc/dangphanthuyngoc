@@ -952,6 +952,7 @@ function sendReportToGoogleSheets(record) {
       const camOk = await enableProctorCamera(false);
       if (!camOk) return;
       await hydrateFromIndexedDb();
+      await syncExamStateFromGoogleSheets();
       const mtData = cloneData(bank[minitestId]);
       examState = {
         active: true, studentName, studentId, studentClass, minitestId, minitestTitle: mtData.title,
