@@ -840,6 +840,7 @@ function sendReportToGoogleSheets(record) {
         box.textContent = sched.reason;
       }
       checkStudentIdLockPreview();
+      syncExamStateFromGoogleSheets();
     }
 
     async function enableProctorCamera(isPreCheck = false) {
