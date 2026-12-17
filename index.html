@@ -1392,6 +1392,7 @@ function sendReportToGoogleSheets(record) {
       const np = document.getElementById("cfgNewPass").value.trim();
       if (np) config.adminPass = np;
       saveJson(STORAGE_CONFIG_KEY, config);
+      pushStateToGoogleSheets("save_config", config);
       document.getElementById("cfgNewPass").value = "";
       onStudentMinitestSelectChange();
       showToast("Đã lưu cấu hình", "Lịch mở/đóng từng Minitest và mật khẩu đã được cập nhật.", false);
